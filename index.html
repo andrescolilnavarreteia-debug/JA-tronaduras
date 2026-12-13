@@ -1,0 +1,3827 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GeoBlast Subterráneo — Diseño y Gestión de Perforación y Tronadura</title>
+  <!-- SheetJS (XLSX) vía CDN para importación y exportación Excel .xlsx -->
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <style>
+    :root {
+      --bg-app: #0a0e14;
+      --bg-panel: #111822;
+      --bg-card: #161f2c;
+      --bg-input: #0d131c;
+      --bg-hover: #1d2838;
+      --border: #263447;
+      --border-light: #33465f;
+      --text-main: #e6edf6;
+      --text-muted: #93a4bc;
+      --text-dim: #647791;
+      --accent: #f59e0b;
+      --accent-hover: #fbbf24;
+      --accent-soft: rgba(245, 158, 11, 0.14);
+      --cyan: #06b6d4;
+      --cyan-soft: rgba(6, 182, 212, 0.14);
+      --green: #10b981;
+      --green-soft: rgba(16, 185, 129, 0.15);
+      --red: #ef4444;
+      --red-soft: rgba(239, 68, 68, 0.16);
+      --yellow: #eab308;
+      --yellow-soft: rgba(234, 179, 8, 0.16);
+      --purple: #a855f7;
+      --radius: 10px;
+      --radius-sm: 6px;
+      --shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+      --font-sans: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+      --font-mono: "JetBrains Mono", "Cascadia Code", "Consolas", monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: var(--font-sans);
+      background: var(--bg-app);
+      color: var(--text-main);
+      line-height: 1.45;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Scrollbar */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: var(--bg-app); }
+    ::-webkit-scrollbar-thumb { background: var(--border-light); border-radius: 4px; }
+
+    /* Top Header */
+    .topbar {
+      background: linear-gradient(180deg, #131c28 0%, #0e151f 100%);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 20px;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      box-shadow: 0 4px 18px rgba(0,0,0,0.45);
+    }
+
+    .topbar-inner {
+      max-width: 1640px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #f59e0b 0%, #b45309 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #0a0e14;
+      font-weight: 900;
+      font-size: 18px;
+      box-shadow: 0 0 18px rgba(245, 158, 11, 0.35);
+      flex-shrink: 0;
+    }
+
+    .brand h1 {
+      font-size: 1.12rem;
+      font-weight: 800;
+      letter-spacing: 0.01em;
+      color: #fff;
+    }
+
+    .brand p {
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-light);
+      background: var(--bg-card);
+      color: var(--text-main);
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.16s ease;
+      white-space: nowrap;
+      font-family: inherit;
+    }
+
+    .btn:hover { background: var(--bg-hover); border-color: var(--accent); transform: translateY(-1px); }
+    .btn:active { transform: translateY(0); }
+
+    .btn-primary {
+      background: linear-gradient(180deg, #f59e0b, #d97706);
+      color: #0b0f14;
+      border-color: #f59e0b;
+    }
+    .btn-primary:hover { background: linear-gradient(180deg, #fbbf24, #f59e0b); color: #0b0f14; }
+
+    .btn-danger {
+      background: var(--red-soft);
+      border-color: rgba(239, 68, 68, 0.55);
+      color: #fca5a5;
+    }
+    .btn-danger:hover { background: rgba(239, 68, 68, 0.28); border-color: var(--red); color: #fff; }
+
+    .btn-cyan {
+      background: var(--cyan-soft);
+      border-color: rgba(6, 182, 212, 0.5);
+      color: #67e8f9;
+    }
+    .btn-cyan:hover { background: rgba(6, 182, 212, 0.25); border-color: var(--cyan); color: #fff; }
+
+    .btn-green {
+      background: var(--green-soft);
+      border-color: rgba(16, 185, 129, 0.5);
+      color: #6ee7b7;
+    }
+    .btn-green:hover { background: rgba(16, 185, 129, 0.26); border-color: var(--green); color: #fff; }
+
+    .btn-sm { padding: 5px 10px; font-size: 0.74rem; }
+
+    /* Permanent Auditor Banner */
+    .audit-bar-wrap {
+      max-width: 1640px;
+      margin: 12px auto 0;
+      padding: 0 20px;
+    }
+
+    .audit-banner {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--green);
+      border-radius: var(--radius);
+      padding: 10px 14px;
+      transition: border-color 0.2s ease;
+    }
+    .audit-banner.has-warnings { border-left-color: var(--yellow); }
+    .audit-banner.has-errors { border-left-color: var(--red); background: linear-gradient(90deg, rgba(239,68,68,0.08), var(--bg-panel) 45%); }
+
+    .audit-banner-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .audit-title-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .audit-title {
+      font-size: 0.84rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      font-family: var(--font-mono);
+    }
+    .badge-ok { background: var(--green-soft); color: #6ee7b7; border: 1px solid rgba(16,185,129,0.4); }
+    .badge-warn { background: var(--yellow-soft); color: #fde047; border: 1px solid rgba(234,179,8,0.45); }
+    .badge-err { background: var(--red-soft); color: #fca5a5; border: 1px solid rgba(239,68,68,0.5); }
+    .badge-info { background: var(--cyan-soft); color: #67e8f9; border: 1px solid rgba(6,182,212,0.4); }
+
+    .audit-alerts-list {
+      margin-top: 10px;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(400px, 1fr));
+      gap: 7px;
+      max-height: 210px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+    .audit-alerts-list.collapsed { display: none; }
+
+    .alert-chip {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      padding: 7px 10px;
+      border-radius: var(--radius-sm);
+      font-size: 0.78rem;
+      line-height: 1.35;
+    }
+    .alert-chip.error {
+      background: rgba(239, 68, 68, 0.14);
+      border: 1px solid rgba(239, 68, 68, 0.45);
+      color: #fecaca;
+    }
+    .alert-chip.warning {
+      background: rgba(234, 179, 8, 0.13);
+      border: 1px solid rgba(234, 179, 8, 0.45);
+      color: #fef08a;
+    }
+    .alert-chip strong { color: #fff; }
+    .alert-tag {
+      font-size: 0.66rem;
+      font-weight: 800;
+      padding: 2px 5px;
+      border-radius: 4px;
+      text-transform: uppercase;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+    .alert-chip.error .alert-tag { background: var(--red); color: #fff; }
+    .alert-chip.warning .alert-tag { background: var(--yellow); color: #0a0e14; }
+
+    /* Navigation Tabs */
+    .tabs-wrap {
+      max-width: 1640px;
+      margin: 14px auto 0;
+      padding: 0 20px;
+    }
+
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 0;
+    }
+
+    .tab-btn {
+      padding: 10px 16px;
+      background: transparent;
+      border: 1px solid transparent;
+      border-bottom: none;
+      border-radius: 8px 8px 0 0;
+      color: var(--text-muted);
+      font-size: 0.85rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      position: relative;
+      top: 1px;
+      font-family: inherit;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .tab-btn:hover { color: var(--text-main); background: rgba(255,255,255,0.03); }
+    .tab-btn.active {
+      background: var(--bg-panel);
+      color: var(--accent);
+      border-color: var(--border);
+      border-bottom: 2px solid var(--bg-panel);
+      box-shadow: inset 0 2px 0 var(--accent);
+    }
+
+    /* Main Content */
+    .main {
+      max-width: 1640px;
+      margin: 0 auto;
+      padding: 16px 20px 40px;
+    }
+
+    .tab-panel { display: none; animation: fadeIn 0.2s ease; }
+    .tab-panel.active { display: block; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* Grid & Cards */
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+    .grid-sidebar { display: grid; grid-template-columns: 420px minmax(0, 1fr); gap: 16px; align-items: start; }
+    .grid-sidebar-wide { display: grid; grid-template-columns: 460px minmax(0, 1fr); gap: 16px; align-items: start; }
+
+    @media (max-width: 1240px) {
+      .grid-sidebar, .grid-sidebar-wide { grid-template-columns: 1fr; }
+      .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 900px) {
+      .grid-2, .grid-3 { grid-template-columns: 1fr; }
+      .audit-alerts-list { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 16px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+      padding-bottom: 9px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .card-title {
+      font-size: 0.92rem;
+      font-weight: 800;
+      color: #fff;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .card-title .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent);
+      display: inline-block;
+    }
+
+    /* KPI Strip */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .kpi-box {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 12px;
+      position: relative;
+      overflow: hidden;
+    }
+    .kpi-box::before {
+      content: "";
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 2px;
+      background: var(--accent);
+      opacity: 0.7;
+    }
+    .kpi-box.ok::before { background: var(--green); opacity: 1; }
+    .kpi-box.err::before { background: var(--red); opacity: 1; }
+    .kpi-box.warn::before { background: var(--yellow); opacity: 1; }
+    .kpi-box.cyan::before { background: var(--cyan); opacity: 1; }
+
+    .kpi-label {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    .kpi-value {
+      font-family: var(--font-mono);
+      font-size: 1.32rem;
+      font-weight: 800;
+      color: #fff;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .kpi-sub {
+      font-size: 0.72rem;
+      color: var(--text-dim);
+      margin-top: 3px;
+    }
+
+    /* Forms & Inputs */
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .form-grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .form-group.full { grid-column: 1 / -1; }
+
+    .form-group label {
+      font-size: 0.74rem;
+      color: var(--text-muted);
+      font-weight: 600;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .form-group label .unit {
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      color: var(--text-dim);
+    }
+
+    input[type="number"], input[type="text"], select {
+      width: 100%;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      border-radius: var(--radius-sm);
+      padding: 7px 9px;
+      font-size: 0.84rem;
+      font-family: var(--font-mono);
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    select { font-family: var(--font-sans); }
+
+    input:focus, select:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.2);
+    }
+
+    input.input-error {
+      border-color: var(--red) !important;
+      background: rgba(239, 68, 68, 0.08);
+    }
+
+    .section-divider {
+      font-size: 0.74rem;
+      font-weight: 800;
+      color: var(--cyan);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin: 14px 0 8px;
+      padding-bottom: 4px;
+      border-bottom: 1px dashed var(--border);
+    }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 8px 10px;
+      margin-bottom: 8px;
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+
+    .toggle-row input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    /* Tables */
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.8rem;
+    }
+
+    th {
+      background: var(--bg-card);
+      color: var(--text-muted);
+      font-weight: 700;
+      text-transform: uppercase;
+      font-size: 0.69rem;
+      letter-spacing: 0.03em;
+      text-align: left;
+      padding: 8px 8px;
+      border-bottom: 1px solid var(--border);
+      line-height: 1.25;
+    }
+
+    td {
+      padding: 7px 10px;
+      border-bottom: 1px solid rgba(38, 52, 71, 0.65);
+      vertical-align: middle;
+    }
+
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: rgba(255,255,255,0.02); }
+
+    .num {
+      font-family: var(--font-mono);
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .table-input {
+      width: 82px !important;
+      padding: 4px 6px !important;
+      font-size: 0.78rem !important;
+      text-align: right;
+    }
+
+    /* SVG Diagram Containers */
+    .diagram-box {
+      background: #090d13;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 10px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .diagram-box svg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    .diagram-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+      font-size: 0.76rem;
+      color: var(--text-muted);
+    }
+
+    .legend-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+      font-size: 0.74rem;
+      color: var(--text-muted);
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .legend-swatch {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    .svg-tooltip {
+      position: fixed;
+      pointer-events: none;
+      background: rgba(11, 15, 22, 0.96);
+      border: 1px solid var(--accent);
+      color: #fff;
+      padding: 8px 11px;
+      border-radius: 6px;
+      font-size: 0.76rem;
+      font-family: var(--font-mono);
+      box-shadow: 0 8px 24px rgba(0,0,0,0.65);
+      z-index: 9999;
+      display: none;
+      max-width: 260px;
+      line-height: 1.45;
+    }
+
+    /* Progress Bars */
+    .meter-wrap { margin-top: 6px; }
+    .meter-track {
+      height: 10px;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      overflow: hidden;
+      position: relative;
+    }
+    .meter-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.25s ease, background 0.25s ease;
+    }
+
+    /* Toast Notification */
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: #162030;
+      border: 1px solid var(--accent);
+      color: #fff;
+      padding: 11px 16px;
+      border-radius: 8px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      box-shadow: var(--shadow);
+      z-index: 1000;
+      opacity: 0;
+      transform: translateY(12px);
+      transition: all 0.25s ease;
+      pointer-events: none;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+
+    /* Formula callout */
+    .formula-box {
+      background: #0c121a;
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--cyan);
+      border-radius: 6px;
+      padding: 9px 12px;
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      color: #cbd5e1;
+      margin-top: 10px;
+      line-height: 1.5;
+    }
+
+    /* Report Preview Styling */
+    .report-sheet {
+      background: #121924;
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius);
+      padding: 28px;
+      max-width: 1120px;
+      margin: 0 auto;
+    }
+    .report-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      border-bottom: 2px solid var(--accent);
+      padding-bottom: 14px;
+      margin-bottom: 18px;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .report-section { margin-bottom: 20px; }
+    .report-section h3 {
+      font-size: 0.95rem;
+      color: var(--accent);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 5px;
+      margin-bottom: 10px;
+    }
+    .report-diagrams {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin-top: 10px;
+    }
+    @media (max-width: 900px) { .report-diagrams { grid-template-columns: 1fr; } }
+
+    /* Print / PDF Styles */
+    @media print {
+      body { background: #fff !important; color: #111 !important; }
+      .topbar, .audit-bar-wrap, .tabs-wrap, .no-print, .toast, .svg-tooltip { display: none !important; }
+      .main { padding: 0 !important; max-width: 100% !important; }
+      .tab-panel { display: none !important; }
+      #tab-reporte { display: block !important; }
+      .report-sheet {
+        background: #fff !important;
+        color: #111 !important;
+        border: none !important;
+        padding: 0 !important;
+        max-width: 100% !important;
+        box-shadow: none !important;
+      }
+      .report-header { border-bottom-color: #b45309 !important; }
+      .report-section h3 { color: #b45309 !important; border-bottom-color: #cbd5e1 !important; }
+      table { border: 1px solid #cbd5e1 !important; }
+      th { background: #f1f5f9 !important; color: #1e293b !important; border-bottom: 1px solid #cbd5e1 !important; }
+      td { color: #111 !important; border-bottom: 1px solid #e2e8f0 !important; }
+      .kpi-box { background: #f8fafc !important; border: 1px solid #cbd5e1 !important; }
+      .kpi-label { color: #475569 !important; }
+      .kpi-value { color: #0f172a !important; }
+      .kpi-sub { color: #64748b !important; }
+      .badge-ok { background: #dcfce7 !important; color: #166534 !important; border-color: #86efac !important; }
+      .badge-warn { background: #fef9c3 !important; color: #854d0e !important; border-color: #fde047 !important; }
+      .badge-err { background: #fee2e2 !important; color: #991b1b !important; border-color: #fca5a5 !important; }
+      .diagram-box { background: #0f172a !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; page-break-inside: avoid; }
+      .report-section { page-break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Tooltip interactivo para planos 2D -->
+  <div id="svgTooltip" class="svg-tooltip"></div>
+  <!-- Toast de confirmación -->
+  <div id="toast" class="toast"></div>
+  <!-- Input oculto para importar Excel -->
+  <input type="file" id="excelFileInput" accept=".xlsx,.xls" style="display:none" />
+
+  <!-- BARRA SUPERIOR -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-icon">GB</div>
+        <div>
+          <h1>GeoBlast Subterráneo</h1>
+          <p>Diseño y Gestión de Perforación y Tronadura</p>
+        </div>
+      </div>
+      <div class="toolbar">
+        <button class="btn btn-primary" id="btnLoadOfficial" title="Restaurar parámetros del Caso de Prueba Oficial">
+          &#9733; Cargar Caso de Prueba Oficial
+        </button>
+        <button class="btn btn-danger" id="btnLoadErrors" title="Inyectar errores técnicos para probar el Auditor">
+          &#9888; Simular Caso con Errores (Test Profesor)
+        </button>
+        <button class="btn btn-cyan" id="btnImportExcel" title="Importar datos desde archivo Excel .xlsx">
+          &#8679; Importar datos desde Excel (.xlsx)
+        </button>
+        <button class="btn btn-green" id="btnExportExcel" title="Exportar libro Excel con fórmulas dinámicas reales">
+          &#8681; Exportar Reporte Completo a Excel (.xlsx)
+        </button>
+        <button class="btn" id="btnPrintPdf" title="Imprimir o guardar reporte técnico en PDF">
+          &#128424; Imprimir / Guardar Reporte Técnico PDF
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- PANEL PERMANENTE AUDITOR AUTOMÁTICO DE ERRORES -->
+  <div class="audit-bar-wrap">
+    <section id="auditBanner" class="audit-banner">
+      <div class="audit-banner-header" id="auditToggle">
+        <div class="audit-title-group">
+          <span class="audit-title">&#128737; Auditor Automático de Ingeniería ("Detector de Casos Falsos")</span>
+          <span id="auditBadgeErr" class="badge badge-ok">0 Críticos</span>
+          <span id="auditBadgeWarn" class="badge badge-info">0 Advertencias</span>
+          <span id="auditSummaryText" style="font-size:0.78rem;color:var(--text-muted)">Evaluando reglas técnicas en tiempo real...</span>
+        </div>
+        <span id="auditChevron" style="font-size:0.76rem;color:var(--text-muted)">&#9660; Ocultar / Mostrar detalle</span>
+      </div>
+      <div id="auditAlertsList" class="audit-alerts-list"></div>
+    </section>
+  </div>
+
+  <!-- NAVEGACIÓN 5 PESTAÑAS -->
+  <nav class="tabs-wrap">
+    <div class="tabs" role="tablist">
+      <button class="tab-btn active" data-tab="tab-resumen">1. Resumen Ejecutivo y Auditoría</button>
+      <button class="tab-btn" data-tab="tab-avance">2. Escenario A: Avance</button>
+      <button class="tab-btn" data-tab="tab-abanico">3. Escenario B: Abanico</button>
+      <button class="tab-btn" data-tab="tab-polvorin">4. Polvorín y Compras</button>
+      <button class="tab-btn" data-tab="tab-reporte">5. Reporte Técnico Exportable</button>
+    </div>
+  </nav>
+
+  <!-- CONTENIDO PRINCIPAL -->
+  <main class="main">
+
+    <!-- =========================================================
+         PESTAÑA 1: RESUMEN EJECUTIVO Y AUDITORÍA
+    ========================================================== -->
+    <section id="tab-resumen" class="tab-panel active">
+      <div id="resumenKpis" class="kpi-grid"></div>
+
+      <div class="grid-2">
+        <!-- Parámetros Globales Roca y Explosivo -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title"><span class="dot"></span> Caracterización Geomecánica y Explosivo Base</div>
+            <span class="badge badge-info">Sincronizado A / B / Polvorín</span>
+          </div>
+          <div class="section-divider" style="margin-top:0">Macizo Rocoso</div>
+          <div class="form-grid">
+            <div class="form-group">
+              <label>Tipo de Roca</label>
+              <input type="text" id="rock_name" data-bind="rock.name" />
+            </div>
+            <div class="form-group">
+              <label>Densidad de Roca <span class="unit">t/m³</span></label>
+              <input type="number" step="0.01" min="0.5" id="rock_density" data-bind="rock.density" />
+            </div>
+            <div class="form-group">
+              <label>Resistencia Compresión (UCS) <span class="unit">MPa</span></label>
+              <input type="number" step="1" min="1" id="rock_ucs" data-bind="rock.ucs" />
+            </div>
+            <div class="form-group">
+              <label>Resistencia a Tracción <span class="unit">MPa</span></label>
+              <input type="number" step="0.5" min="0.1" id="rock_tensile" data-bind="rock.tensile" />
+            </div>
+          </div>
+
+          <div class="section-divider">Explosivo Principal e Iniciación</div>
+          <div class="form-grid">
+            <div class="form-group">
+              <label>Nombre Explosivo</label>
+              <input type="text" id="exp_name" data-bind="explosive.name" />
+            </div>
+            <div class="form-group">
+              <label>Sistema de Iniciación</label>
+              <select id="exp_initiation" data-bind="explosive.initiation">
+                <option value="No eléctrico">No eléctrico (Fanel / Nonel)</option>
+                <option value="Electrónico">Electrónico programable</option>
+                <option value="Cordón detonante">Cordón detonante</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Diámetro Cartucho <span class="unit">mm</span></label>
+              <input type="number" step="1" min="10" id="exp_diam" data-bind="explosive.cartridgeDiam" />
+            </div>
+            <div class="form-group">
+              <label>Largo Cartucho <span class="unit">m</span></label>
+              <input type="number" step="0.05" min="0.05" id="exp_len" data-bind="explosive.cartridgeLen" />
+            </div>
+            <div class="form-group">
+              <label>Masa Cartucho <span class="unit">kg</span></label>
+              <input type="number" step="0.05" min="0.05" id="exp_mass" data-bind="explosive.cartridgeMass" />
+            </div>
+            <div class="form-group">
+              <label>Factor Equiv. Dinamita 60% <span class="unit">frac</span></label>
+              <input type="number" step="0.01" min="0.1" max="2" id="exp_din60" data-bind="explosive.eqDin60" />
+            </div>
+            <div class="form-group">
+              <label>RWS (respecto ANFO) <span class="unit">frac</span></label>
+              <input type="number" step="0.01" min="0.1" max="2" id="exp_rws" data-bind="explosive.rws" />
+            </div>
+            <div class="form-group">
+              <label>Densidad Emulsión Acoplada <span class="unit">g/cm³</span></label>
+              <input type="number" step="0.05" min="0.6" max="1.6" id="exp_bulkDens" data-bind="explosive.bulkDensity" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Cuadro Comparativo Escenario A vs Escenario B -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title"><span class="dot" style="background:var(--cyan)"></span> Comparativa Técnica: Escenario A vs Escenario B</div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Indicador Técnico</th>
+                  <th class="num">Escenario A (Avance)</th>
+                  <th class="num">Escenario B (Por Anillo)</th>
+                  <th class="num">Escenario B (Caserón)</th>
+                </tr>
+              </thead>
+              <tbody id="summaryCompareBody"></tbody>
+            </table>
+          </div>
+          <div id="resumenPolvorinStrip" class="formula-box" style="margin-top:12px"></div>
+        </div>
+      </div>
+
+      <!-- Tabla Maestra de Auditoría Técnica -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title"><span class="dot" style="background:var(--red)"></span> Matriz Completa de Reglas de Auditoría (7 Controles Normativos y Técnicos)</div>
+          <span id="auditMatrixStatus" class="badge badge-ok">Aprobado</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Módulo</th>
+                <th>Regla Evaluada</th>
+                <th>Valor Calculado</th>
+                <th>Criterio / Límite</th>
+                <th>Estado</th>
+                <th>Diagnóstico Técnico</th>
+              </tr>
+            </thead>
+            <tbody id="auditTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         PESTAÑA 2: ESCENARIO A — AVANCE DE GALERÍA
+    ========================================================== -->
+    <section id="tab-avance" class="tab-panel">
+      <div id="avanceKpis" class="kpi-grid"></div>
+
+      <div class="grid-sidebar">
+        <!-- Columna Izquierda: Inputs Escenario A -->
+        <div>
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title"><span class="dot"></span> Parámetros de Diseño — Avance</div>
+              <span class="badge badge-info">Bóveda Baúl</span>
+            </div>
+
+            <div class="section-divider" style="margin-top:0">Geometría y Perforación</div>
+            <div class="form-grid">
+              <div class="form-group">
+                <label>Ancho Galería <span class="unit">m</span></label>
+                <input type="number" step="0.1" min="1.5" id="a_width" data-bind="avance.width" />
+              </div>
+              <div class="form-group">
+                <label>Alto Galería <span class="unit">m</span></label>
+                <input type="number" step="0.1" min="1.5" id="a_height" data-bind="avance.height" />
+              </div>
+              <div class="form-group">
+                <label>Longitud Barra (H) <span class="unit">m</span></label>
+                <input type="number" step="0.1" min="1" id="a_H" data-bind="avance.H" />
+              </div>
+              <div class="form-group">
+                <label>Avance Objetivo <span class="unit">m</span></label>
+                <input type="number" step="0.1" min="0.5" id="a_targetAdv" data-bind="avance.targetAdvance" />
+              </div>
+              <div class="form-group">
+                <label>Eficiencia de Avance <span class="unit">%</span></label>
+                <input type="number" step="1" min="10" max="100" id="a_eff" data-bind="avance.efficiency" />
+              </div>
+              <div class="form-group">
+                <label>Factor de Taco (× d) <span class="unit">veces d</span></label>
+                <input type="number" step="1" min="0" id="a_stemFactor" data-bind="avance.stemFactor" />
+              </div>
+              <div class="form-group">
+                <label>Diámetro Producción (d) <span class="unit">mm</span></label>
+                <input type="number" step="1" min="20" id="a_diamProd" data-bind="avance.diamProd" />
+              </div>
+              <div class="form-group">
+                <label>Diámetro Alivio <span class="unit">mm</span></label>
+                <input type="number" step="1" min="50" id="a_diamRelief" data-bind="avance.diamRelief" />
+              </div>
+              <div class="form-group">
+                <label>Tiros de Alivio (Vacíos) <span class="unit">unid</span></label>
+                <input type="number" step="1" min="1" max="6" id="a_nRelief" data-bind="avance.nRelief" />
+              </div>
+              <div class="form-group">
+                <label>Desv. Angular (α) <span class="unit">rad/m</span></label>
+                <input type="number" step="0.005" min="0" id="a_alpha" data-bind="avance.alpha" />
+              </div>
+              <div class="form-group">
+                <label>Error de Empate (β) <span class="unit">m</span></label>
+                <input type="number" step="0.005" min="0" id="a_beta" data-bind="avance.beta" />
+              </div>
+              <div class="form-group">
+                <label>Burden Destroza (Ref) <span class="unit">m</span></label>
+                <input type="number" step="0.05" min="0.4" id="a_bDestroza" data-bind="avance.bDestroza" />
+              </div>
+            </div>
+
+            <div class="section-divider">Distribución de Tiros por Familia</div>
+            <div class="form-grid-3">
+              <div class="form-group">
+                <label>Rainura</label>
+                <input type="number" step="1" min="4" id="a_nRainura" data-bind="avance.nRainura" />
+              </div>
+              <div class="form-group">
+                <label>Aux./Destroza</label>
+                <input type="number" step="1" min="0" id="a_nAux" data-bind="avance.nAux" />
+              </div>
+              <div class="form-group">
+                <label>Zapateras</label>
+                <input type="number" step="1" min="0" id="a_nZap" data-bind="avance.nZap" />
+              </div>
+              <div class="form-group">
+                <label>Cajas (Contorno)</label>
+                <input type="number" step="1" min="0" id="a_nCajas" data-bind="avance.nCajas" />
+              </div>
+              <div class="form-group">
+                <label>Coronas (Cont.)</label>
+                <input type="number" step="1" min="0" id="a_nCoronas" data-bind="avance.nCoronas" />
+              </div>
+              <div class="form-group">
+                <label>Total Pozos</label>
+                <input type="text" id="a_totalPozosDisplay" readonly style="background:#0a0f16;color:var(--accent);font-weight:800" />
+              </div>
+            </div>
+
+            <div class="section-divider">Tronadura de Contorno (Coronas y Cajas)</div>
+            <div class="toggle-row">
+              <span>Carga desacoplada / reducida en Contorno</span>
+              <input type="checkbox" id="a_contourReduced" data-bind="avance.contourReduced" />
+            </div>
+            <div class="form-grid" id="contourInputsGrid">
+              <div class="form-group">
+                <label>Carga Lineal Contorno <span class="unit">kg/m</span></label>
+                <input type="number" step="0.05" min="0.05" max="2" id="a_contourLinearKg" data-bind="avance.contourLinearKg" />
+              </div>
+              <div class="form-group">
+                <label>Burden Contorno (B_c) <span class="unit">m</span></label>
+                <input type="number" step="0.05" min="0.3" id="a_bContorno" data-bind="avance.bContorno" />
+              </div>
+            </div>
+
+            <div class="section-divider">Predicción de Vibraciones (Modelo Devine)</div>
+            <div class="form-grid">
+              <div class="form-group">
+                <label>Distancia (D) <span class="unit">m</span></label>
+                <input type="number" step="1" min="1" id="a_vibDist" data-bind="avance.vibDist" />
+              </div>
+              <div class="form-group">
+                <label>Constante Sitio (K) <span class="unit">-</span></label>
+                <input type="number" step="10" min="50" id="a_vibK" data-bind="avance.vibK" />
+              </div>
+              <div class="form-group">
+                <label>Atenuación (β_vib) <span class="unit">-</span></label>
+                <input type="number" step="0.05" min="0.5" id="a_vibBeta" data-bind="avance.vibBeta" />
+              </div>
+              <div class="form-group">
+                <label>Límite Normativo PPV <span class="unit">mm/s</span></label>
+                <input type="number" step="1" min="1" id="a_vibLimit" data-bind="avance.vibLimit" />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Columna Derecha: Plano 2D + Tablas de Cálculo -->
+        <div>
+          <!-- Diagrama 2D Interactivo Avance -->
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title"><span class="dot" style="background:var(--cyan)"></span> Plano 2D Interactivo — Malla de Avance y Perfil de Carga</div>
+              <div style="display:flex;gap:10px;align-items:center">
+                <label style="font-size:0.75rem;color:var(--text-muted);display:flex;align-items:center;gap:5px;cursor:pointer">
+                  <input type="checkbox" id="chkShowDelaysA" checked style="accent-color:var(--accent)" /> Mostrar retardos (ms)
+                </label>
+              </div>
+            </div>
+            <div class="diagram-box" id="avanceDiagramContainer"></div>
+            <div class="legend-bar">
+              <span class="legend-item"><span class="legend-swatch" style="background:#ffffff;border:2px solid #94a3b8"></span> Alivio (102 mm)</span>
+              <span class="legend-item"><span class="legend-swatch" style="background:#ef4444"></span> Rainura (100 ms)</span>
+              <span class="legend-item"><span class="legend-swatch" style="background:#f59e0b"></span> Auxiliares / Destroza</span>
+              <span class="legend-item"><span class="legend-swatch" style="background:#a855f7"></span> Zapateras</span>
+              <span class="legend-item"><span class="legend-swatch" style="background:#06b6d4"></span> Cajas (Contorno)</span>
+              <span class="legend-item"><span class="legend-swatch" style="background:#10b981"></span> Coronas (Contorno)</span>
+              <span style="margin-left:auto;color:var(--text-dim)">Pasa el cursor sobre cualquier pozo para ver detalles</span>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <!-- Tabla Burden y Espaciamiento (Holmberg) -->
+            <div class="card">
+              <div class="card-header">
+                <div class="card-title"><span class="dot"></span> Diseño por Zona (Holmberg / Contorno)</div>
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Zona / Sección</th>
+                      <th class="num">Burden B (m)</th>
+                      <th class="num">Espac. E (m)</th>
+                      <th class="num">Carga/Pozo</th>
+                    </tr>
+                  </thead>
+                  <tbody id="avanceZonesBody"></tbody>
+                </table>
+              </div>
+              <div id="avanceFormulaNote" class="formula-box"></div>
+            </div>
+
+            <!-- Secuencia de Iniciación y Vibraciones -->
+            <div class="card">
+              <div class="card-header">
+                <div class="card-title"><span class="dot" style="background:var(--purple)"></span> Secuencia de Retardos y Vibraciones PPV</div>
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Familia</th>
+                      <th class="num">Tiros</th>
+                      <th class="num">Paso (ms)</th>
+                      <th class="num">Rango (ms)</th>
+                      <th class="num">Q/Ret (kg)</th>
+                    </tr>
+                  </thead>
+                  <tbody id="avanceSeqBody"></tbody>
+                </table>
+              </div>
+              <div id="avanceVibBox" class="formula-box"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         PESTAÑA 3: ESCENARIO B — ABANICO DE PRODUCCIÓN
+    ========================================================== -->
+    <section id="tab-abanico" class="tab-panel">
+      <div id="abanicoKpis" class="kpi-grid"></div>
+
+      <div class="grid-sidebar-wide">
+        <!-- Columna Izquierda: Inputs + Tabla Dinámica de Pozos -->
+        <div>
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title"><span class="dot"></span> Parámetros — Sublevel Stoping (Abanico)</div>
+              <span class="badge badge-info">Producción</span>
+            </div>
+
+            <div class="section-divider" style="margin-top:0">Geometría Galería y Caserón</div>
+            <div class="form-grid-3">
+              <div class="form-group">
+                <label>Ancho Galería <span class="unit">m</span></label>
+                <input type="number" step="0.1" min="2" id="b_galW" data-bind="abanico.galW" />
+              </div>
+              <div class="form-group">
+                <label>Alto Galería <span class="unit">m</span></label>
+                <input type="number" step="0.1" min="2" id="b_galH" data-bind="abanico.galH" />
+              </div>
+              <div class="form-group">
+                <label>Altura Pivote <span class="unit">m</span></label>
+                <input type="number" step="0.1" min="0.5" max="3.5" id="b_pivotY" data-bind="abanico.pivotY" />
+              </div>
+              <div class="form-group">
+                <label>Ancho Caserón <span class="unit">m</span></label>
+                <input type="number" step="0.5" min="3" id="b_stopeW" data-bind="abanico.stopeW" />
+              </div>
+              <div class="form-group">
+                <label>Alto Caserón <span class="unit">m</span></label>
+                <input type="number" step="0.5" min="5" id="b_stopeH" data-bind="abanico.stopeH" />
+              </div>
+              <div class="form-group">
+                <label>Largo Caserón <span class="unit">m</span></label>
+                <input type="number" step="0.5" min="3" id="b_stopeL" data-bind="abanico.stopeL" />
+              </div>
+            </div>
+
+            <div class="section-divider">Perforación, Burden y Carga</div>
+            <div class="form-grid">
+              <div class="form-group">
+                <label>Separación Anillos (B prác.) <span class="unit">m</span></label>
+                <input type="number" step="0.1" min="0.4" id="b_ringSpace" data-bind="abanico.ringSpace" />
+              </div>
+              <div class="form-group">
+                <label>Long. Máx. Perforación <span class="unit">m</span></label>
+                <input type="number" step="0.5" min="2" id="b_maxLen" data-bind="abanico.maxLen" />
+              </div>
+              <div class="form-group">
+                <label>Diámetro Perforación (d) <span class="unit">mm</span></label>
+                <input type="number" step="1" min="32" id="b_diam" data-bind="abanico.diam" />
+              </div>
+              <div class="form-group">
+                <label>Factor de Taco (× d) <span class="unit">veces d</span></label>
+                <input type="number" step="1" min="0" id="b_stemFactor" data-bind="abanico.stemFactor" />
+              </div>
+              <div class="form-group">
+                <label>Método Burden Teórico</label>
+                <select id="b_burdenMethod" data-bind="abanico.burdenMethod">
+                  <option value="sudafricano">Sudafricano (E = 1.3·B)</option>
+                  <option value="langefors">Langefors (E = 1.25·B)</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>Factor K Sudafricano <span class="unit">g/m³</span></label>
+                <input type="number" step="25" min="100" id="b_kSud" data-bind="abanico.kSud" />
+              </div>
+              <div class="form-group">
+                <label>Constante Roca Langefors (c) <span class="unit">kg/m³</span></label>
+                <input type="number" step="0.05" min="0.2" max="1.2" id="b_cLang" data-bind="abanico.cLang" />
+              </div>
+              <div class="form-group">
+                <label>Modo Carga Explosiva Ø64</label>
+                <select id="b_chargeMode" data-bind="abanico.chargeMode">
+                  <option value="coupled">Acoplada / Granel Ød (1.15 g/cm³)</option>
+                  <option value="cartridge">Encartuchada (Cartucho global)</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="section-divider">Vibraciones Devine (Abanico)</div>
+            <div class="form-grid">
+              <div class="form-group">
+                <label>Distancia Monitoreo (D) <span class="unit">m</span></label>
+                <input type="number" step="1" min="1" id="b_vibDist" data-bind="abanico.vibDist" />
+              </div>
+              <div class="form-group">
+                <label>Constante K / β_vib / Lím.</label>
+                <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px">
+                  <input type="number" step="10" id="b_vibK" data-bind="abanico.vibK" title="K_vib" />
+                  <input type="number" step="0.05" id="b_vibBeta" data-bind="abanico.vibBeta" title="beta_vib" />
+                  <input type="number" step="1" id="b_vibLimit" data-bind="abanico.vibLimit" title="Límite PPV mm/s" />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tabla Dinámica de Pozos del Abanico -->
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title"><span class="dot" style="background:var(--cyan)"></span> Geometría Dinámica de Pozos por Abanico</div>
+              <div style="display:flex;align-items:center;gap:6px">
+                <label style="font-size:0.75rem;color:var(--text-muted)">N° Pozos:</label>
+                <input type="number" id="b_numHoles" min="2" max="20" step="1" style="width:62px;padding:4px 6px;text-align:center" />
+                <button class="btn btn-sm btn-cyan" id="btnFitStope" title="Recortar longitudes automáticamente al límite del caserón">Ajustar a Caserón</button>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Pozo</th>
+                    <th class="num">Long. (m)</th>
+                    <th class="num">Ángulo (°)</th>
+                    <th class="num">Lc (m)</th>
+                    <th class="num">Carga (kg)</th>
+                    <th class="num">Retardo</th>
+                    <th>Estado</th>
+                  </tr>
+                </thead>
+                <tbody id="fanHolesBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- Columna Derecha: Diagrama 2D Abanico + Resumen Anillo / Caserón -->
+        <div>
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title"><span class="dot" style="background:var(--cyan)"></span> Corte Transversal 2D — Abanico de Producción</div>
+              <label style="font-size:0.75rem;color:var(--text-muted);display:flex;align-items:center;gap:5px;cursor:pointer">
+                <input type="checkbox" id="chkMirrorFan" style="accent-color:var(--accent)" /> Ver simetría izquierda (referencia)
+              </label>
+            </div>
+            <div class="diagram-box" id="abanicoDiagramContainer"></div>
+            <div class="legend-bar">
+              <span class="legend-item"><span class="legend-swatch" style="background:#f59e0b;border-radius:2px"></span> Tramo de Taco (Inerte)</span>
+              <span class="legend-item"><span class="legend-swatch" style="background:#ef4444;border-radius:2px"></span> Columna Cargada (Explosivo)</span>
+              <span class="legend-item"><span class="legend-swatch" style="background:#f43f5e;border:1px dashed #fff;border-radius:2px"></span> Exceso fuera de caserón / L_máx</span>
+              <span class="legend-item"><span class="legend-swatch" style="background:#06b6d4"></span> Pivote Perforadora</span>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title"><span class="dot"></span> Resultados de Producción (Por Anillo y Total Caserón)</div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Parámetro de Producción</th>
+                    <th class="num">Por Anillo</th>
+                    <th class="num">Total Caserón</th>
+                    <th>Unidad / Referencia</th>
+                  </tr>
+                </thead>
+                <tbody id="abanicoSummaryBody"></tbody>
+              </table>
+            </div>
+            <div id="abanicoFormulaBox" class="formula-box"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         PESTAÑA 4: POLVORÍN Y COMPRAS
+    ========================================================== -->
+    <section id="tab-polvorin" class="tab-panel">
+      <div id="polvorinKpis" class="kpi-grid"></div>
+
+      <div class="grid-sidebar">
+        <!-- Inputs Polvorín -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title"><span class="dot"></span> Parámetros de Polvorín e Inventario</div>
+            <span class="badge badge-info">Normativa SNGM</span>
+          </div>
+
+          <div class="section-divider" style="margin-top:0">Modo de Proyección de Consumo</div>
+          <div class="form-group full" style="margin-bottom:10px">
+            <label>Base de Cálculo de Consumo por Disparo</label>
+            <select id="p_calcMode" data-bind="polvorin.calcMode">
+              <option value="historico">Histórico Planificación (30 kg/disp)</option>
+              <option value="avance">Consumo Real por Diseño — Escenario A (Avance)</option>
+              <option value="abanico">Consumo Real por Diseño — Escenario B (Abanico)</option>
+            </select>
+          </div>
+
+          <div class="section-divider">Capacidad, Stock Mínimo y Tiempos</div>
+          <div class="form-grid">
+            <div class="form-group">
+              <label>Capacidad Máx. Autorizada <span class="unit">kg</span></label>
+              <input type="number" step="50" min="100" id="p_maxCap" data-bind="polvorin.maxCap" />
+            </div>
+            <div class="form-group">
+              <label>Stock Mínimo Emulsión <span class="unit">kg</span></label>
+              <input type="number" step="10" min="0" id="p_minStock" data-bind="polvorin.minStock" />
+            </div>
+            <div class="form-group">
+              <label>Tiempo Reposición (LT) <span class="unit">días</span></label>
+              <input type="number" step="1" min="1" id="p_leadTime" data-bind="polvorin.leadTime" />
+            </div>
+            <div class="form-group">
+              <label>Periodo Planificación <span class="unit">días</span></label>
+              <input type="number" step="1" min="1" id="p_periodDays" data-bind="polvorin.periodDays" />
+            </div>
+          </div>
+
+          <div class="section-divider">Inventario Actual en Polvorín</div>
+          <div class="form-grid-3">
+            <div class="form-group">
+              <label>Emulsión <span class="unit">kg</span></label>
+              <input type="number" step="10" min="0" id="p_stockEmul" data-bind="polvorin.stockEmul" />
+            </div>
+            <div class="form-group">
+              <label>Detonadores <span class="unit">unid</span></label>
+              <input type="number" step="5" min="0" id="p_stockDet" data-bind="polvorin.stockDet" />
+            </div>
+            <div class="form-group">
+              <label>Cordón Det. <span class="unit">m</span></label>
+              <input type="number" step="10" min="0" id="p_stockCord" data-bind="polvorin.stockCord" />
+            </div>
+          </div>
+
+          <div class="section-divider">Programa de Disparos y Tasas Históricas</div>
+          <div class="form-grid">
+            <div class="form-group">
+              <label>Disparos Proyectados <span class="unit">disp</span></label>
+              <input type="number" step="1" min="1" id="p_blasts" data-bind="polvorin.blasts" />
+            </div>
+            <div class="form-group">
+              <label>Consumo Histórico Prom. <span class="unit">kg/disp</span></label>
+              <input type="number" step="1" min="1" id="p_histKg" data-bind="polvorin.histKg" />
+            </div>
+            <div class="form-group">
+              <label>Detonadores (Histórico) <span class="unit">unid/disp</span></label>
+              <input type="number" step="1" min="1" id="p_histDet" data-bind="polvorin.histDet" />
+            </div>
+            <div class="form-group">
+              <label>Cordón Detonante / Disp. <span class="unit">m/disp</span></label>
+              <input type="number" step="1" min="0" id="p_cordPerBlast" data-bind="polvorin.cordPerBlast" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Panel Derecho Polvorín: Balance, Compras, Comparativa y SNGM -->
+        <div>
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title"><span class="dot" style="background:var(--green)"></span> Balance de Inventario y Orden de Compra Sugerida</div>
+              <span id="polvorinStatusBadge" class="badge badge-warn">Evaluando</span>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Insumo Explosivo</th>
+                    <th class="num">Stock Actual</th>
+                    <th class="num">Consumo Proy.</th>
+                    <th class="num">Balance Final</th>
+                    <th class="num">Compra Sugerida</th>
+                    <th>Estado</th>
+                  </tr>
+                </thead>
+                <tbody id="polvorinBalanceBody"></tbody>
+              </table>
+            </div>
+
+            <div class="grid-2" style="margin-top:14px">
+              <div style="background:var(--bg-card);border:1px solid var(--border);border-radius:8px;padding:12px">
+                <div style="font-size:0.75rem;color:var(--text-muted);text-transform:uppercase;font-weight:700">Ocupación vs Capacidad Máxima Autorizada</div>
+                <div id="capMeterText" style="font-family:var(--font-mono);font-size:0.9rem;margin-top:4px;font-weight:700"></div>
+                <div class="meter-wrap">
+                  <div class="meter-track"><div id="capMeterFill" class="meter-fill"></div></div>
+                </div>
+                <div id="purchaseAdviceBox" style="font-size:0.78rem;color:var(--text-muted);margin-top:8px;line-height:1.4"></div>
+              </div>
+
+              <div style="background:var(--bg-card);border:1px solid var(--border);border-radius:8px;padding:12px">
+                <div style="font-size:0.75rem;color:var(--cyan);text-transform:uppercase;font-weight:700">Distancia Mínima de Seguridad SNGM</div>
+                <div id="sngmBox" style="font-family:var(--font-mono);font-size:0.82rem;margin-top:6px;line-height:1.6"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Comparación Consumo Histórico vs Diseño -->
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title"><span class="dot" style="background:var(--cyan)"></span> Comparativa: Consumo Histórico vs Consumo Real por Diseño</div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Escenario de Consumo</th>
+                    <th class="num">kg / Disparo</th>
+                    <th class="num">Consumo Periodo (kg)</th>
+                    <th class="num">Balance Final (kg)</th>
+                    <th class="num">Autonomía (días)</th>
+                    <th>Diagnóstico</th>
+                  </tr>
+                </thead>
+                <tbody id="polvorinCompareBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         PESTAÑA 5: REPORTE TÉCNICO EXPORTABLE (PDF / IMPRESIÓN)
+    ========================================================== -->
+    <section id="tab-reporte" class="tab-panel">
+      <div class="no-print" style="display:flex;justify-content:flex-end;gap:10px;margin-bottom:14px">
+        <button class="btn btn-green" onclick="exportToExcel()">&#8681; Descargar Excel (.xlsx) con Fórmulas</button>
+        <button class="btn btn-primary" onclick="window.print()">&#128424; Imprimir / Guardar como PDF</button>
+      </div>
+      <div id="reportSheet" class="report-sheet"></div>
+    </section>
+
+  </main>
+
+  <script>
+    /* ============================================================================
+       1. ESTADO GLOBAL Y CASOS PREDEFINIDOS
+    ============================================================================ */
+    const OFFICIAL_STATE = {
+      rock: {
+        name: "Andesita",
+        density: 2.75,
+        ucs: 110,
+        tensile: 8
+      },
+      explosive: {
+        name: "Emulsión encartuchada",
+        cartridgeDiam: 32,
+        cartridgeLen: 0.40,
+        cartridgeMass: 0.50,
+        eqDin60: 0.95,
+        rws: 0.87,
+        initiation: "No eléctrico",
+        bulkDensity: 1.15
+      },
+      avance: {
+        width: 5.0,
+        height: 4.0,
+        H: 4.0,
+        targetAdvance: 3.6,
+        efficiency: 90,
+        diamProd: 45,
+        diamRelief: 102,
+        nRelief: 2,
+        alpha: 0.02,
+        beta: 0.03,
+        stemFactor: 20,
+        nRainura: 16,
+        nAux: 12,
+        nZap: 9,
+        nCajas: 6,
+        nCoronas: 9,
+        bDestroza: 0.90,
+        contourReduced: true,
+        contourLinearKg: 0.30,
+        bContorno: 0.75,
+        vibDist: 30,
+        vibK: 700,
+        vibBeta: 1.5,
+        vibLimit: 50
+      },
+      abanico: {
+        galW: 4.5,
+        galH: 4.0,
+        pivotY: 1.5,
+        stopeW: 8.0,
+        stopeH: 15.0,
+        stopeL: 18.0,
+        ringSpace: 1.5,
+        maxLen: 16.0,
+        diam: 64,
+        kSud: 600,
+        cLang: 0.45,
+        stemFactor: 20,
+        burdenMethod: "sudafricano",
+        chargeMode: "coupled",
+        vibDist: 45,
+        vibK: 700,
+        vibBeta: 1.5,
+        vibLimit: 50,
+        holes: [
+          { len: 8.0, angle: 15 },
+          { len: 9.5, angle: 30 },
+          { len: 11.0, angle: 45 },
+          { len: 12.5, angle: 60 },
+          { len: 14.0, angle: 75 }
+        ]
+      },
+      polvorin: {
+        maxCap: 1000,
+        minStock: 100,
+        leadTime: 7,
+        periodDays: 30,
+        stockEmul: 450,
+        stockDet: 180,
+        stockCord: 500,
+        blasts: 12,
+        histKg: 30,
+        histDet: 12,
+        cordPerBlast: 30,
+        calcMode: "historico"
+      }
+    };
+
+    const ERROR_TEST_STATE = {
+      rock: { name: "Andesita (Test Errores)", density: 2.75, ucs: 110, tensile: 8 },
+      explosive: {
+        name: "Emulsión encartuchada",
+        cartridgeDiam: 32,
+        cartridgeLen: 0.40,
+        cartridgeMass: 0.50,
+        eqDin60: 0.95,
+        rws: 0.87,
+        initiation: "No eléctrico",
+        bulkDensity: 1.15
+      },
+      avance: {
+        width: 5.0,
+        height: 4.0,
+        H: 4.0,
+        targetAdvance: 3.6,
+        efficiency: 74,        // Error: avance 2.96 < 3.6 m
+        diamProd: 45,
+        diamRelief: 102,
+        nRelief: 2,
+        alpha: 0.02,
+        beta: 0.03,
+        stemFactor: 45,        // Error: taco 2.025 m > 40% de H (1.60 m)
+        nRainura: 16,
+        nAux: 12,
+        nZap: 9,
+        nCajas: 6,
+        nCoronas: 9,
+        bDestroza: 0.90,
+        contourReduced: false,
+        contourLinearKg: 0.30,
+        bContorno: 0.75,
+        vibDist: 10,           // Error: PPV muy superior a 50 mm/s
+        vibK: 700,
+        vibBeta: 1.5,
+        vibLimit: 50
+      },
+      abanico: {
+        galW: 4.5,
+        galH: 4.0,
+        pivotY: 1.5,
+        stopeW: 8.0,
+        stopeH: 15.0,
+        stopeL: 18.0,
+        ringSpace: 2.6,        // Error: Burden práctico 2.6 m > B teórico (~2.05 m)
+        maxLen: 16.0,
+        diam: 64,
+        kSud: 600,
+        cLang: 0.45,
+        stemFactor: 10,        // Error: taco < 15*d
+        burdenMethod: "sudafricano",
+        chargeMode: "coupled",
+        vibDist: 20,           // Error: PPV > 50 mm/s
+        vibK: 700,
+        vibBeta: 1.5,
+        vibLimit: 50,
+        holes: [
+          { len: 8.0, angle: 15 },
+          { len: 10.0, angle: 30 },
+          { len: 13.0, angle: 45 },
+          { len: 16.5, angle: 60 },  // Error: > L_max 16 m
+          { len: 18.5, angle: 75 }   // Error: > L_max 16 m y fuera de caserón
+        ]
+      },
+      polvorin: {
+        maxCap: 1000,
+        minStock: 100,
+        leadTime: 7,
+        periodDays: 30,
+        stockEmul: 200,        // Error: quiebre de stock negativo + excede capacidad en compra
+        stockDet: 80,          // Error: quiebre detonadores
+        stockCord: 150,        // Error: quiebre cordón
+        blasts: 22,
+        histKg: 55,            // 1210 kg > capacidad autorizada 1000 kg
+        histDet: 15,
+        cordPerBlast: 30,
+        calcMode: "historico"
+      }
+    };
+
+    let state = deepClone(OFFICIAL_STATE);
+    let lastCalc = null;
+
+    function deepClone(obj) { return JSON.parse(JSON.stringify(obj)); }
+    function fmt(n, dec = 2) {
+      if (!Number.isFinite(n)) return "—";
+      return n.toLocaleString("es-CL", { minimumFractionDigits: dec, maximumFractionDigits: dec });
+    }
+    function fmtInt(n) {
+      if (!Number.isFinite(n)) return "—";
+      return Math.round(n).toLocaleString("es-CL");
+    }
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(el._t);
+      el._t = setTimeout(() => el.classList.remove("show"), 3200);
+    }
+
+    /* ============================================================================
+       2. MOTOR DE CÁLCULO INGENIERIL (100% REACTIVO)
+    ============================================================================ */
+    function computeAll(st) {
+      const rock = st.rock;
+      const exp = st.explosive;
+
+      // ---------------- ESCENARIO A: AVANCE ----------------
+      const A = st.avance;
+      const effFrac = Math.max(0, Math.min(1, A.efficiency / 100));
+      const avanceEfectivo = A.H * effFrac;
+      const cumpleAvance = avanceEfectivo >= A.targetAdvance - 1e-6;
+      const Ep = A.alpha * A.H + A.beta;
+
+      // Cuele 4 secciones (Holmberg)
+      const dEqMm = A.diamRelief * Math.sqrt(Math.max(1, A.nRelief));
+      const dEqM = dEqMm / 1000;
+      const B1 = 1.5 * dEqM;
+      const A1 = B1 * Math.SQRT2;
+      const B2 = A1;
+      const A2 = Math.SQRT2 * (B2 + A1 / 2);
+      const B3 = 0.85 * A2;
+      const A3 = Math.SQRT2 * (B3 + A2 / 2);
+      const B4 = 0.65 * A3;
+      const A4 = Math.SQRT2 * (B4 + A3 / 2);
+
+      const bDestroza = A.bDestroza;
+      const eDestroza = 1.1 * bDestroza;
+      const bZap = 0.85;
+      const eZap = 0.90;
+      const bContorno = A.bContorno;
+      const eContorno = 0.8 * bContorno;
+
+      // Taco y carga por pozo
+      const T_A = A.stemFactor * (A.diamProd / 1000);
+      const Lc_A = Math.max(0, A.H - T_A);
+      const cartPerHoleProd = exp.cartridgeLen > 0 ? Math.floor(Lc_A / exp.cartridgeLen) : 0;
+      const kgPerHoleProd = cartPerHoleProd * exp.cartridgeMass;
+      const kgPerHoleContorno = A.contourReduced ? +(Lc_A * A.contourLinearKg).toFixed(3) : kgPerHoleProd;
+
+      const nProdHoles = A.nRainura + A.nAux + A.nZap;
+      const nContornoHoles = A.nCajas + A.nCoronas;
+      const nChargedA = nProdHoles + nContornoHoles;
+      const nTotalHolesA = nChargedA + A.nRelief;
+
+      // Área bóveda baúl: Ancho*(Alto - Ancho/2) + 0.5*PI*(Ancho/2)^2
+      const halfW = A.width / 2;
+      const wallH = Math.max(0, A.height - halfW);
+      const areaA = A.width * wallH + 0.5 * Math.PI * halfW * halfW;
+      const volA = areaA * avanceEfectivo;
+      const tonA = volA * rock.density;
+      const drilledMetersA = nTotalHolesA * A.H;
+
+      const totalKgA = (nProdHoles * kgPerHoleProd) + (nContornoHoles * kgPerHoleContorno);
+      const fcVolA = volA > 0 ? totalKgA / volA : 0;
+      const fcMassA = tonA > 0 ? totalKgA / tonA : 0;
+      const eqDin60A = totalKgA * exp.eqDin60;
+      const perfSpecA = volA > 0 ? drilledMetersA / volA : 0;
+
+      // Secuencia de iniciación (REGLA OBLIGATORIA)
+      // Rainura: si H > 3 m -> intervalos 100 ms entre tiros (100, 200, 300...)
+      const rainuraStep = A.H > 3 ? 100 : 50;
+      const restStep = Math.max(10, Math.round(18 * avanceEfectivo));
+
+      // Asignación de retardos:
+      // Rainura: 1 tiro por retardo (100, 200, ..., nRainura * 100 ms)
+      const rainuraEndMs = A.nRainura * rainuraStep;
+      // Resto de familias en pares simétricos (2 tiros por retardo) con paso = ROUND(18 * Avance_efectivo)
+      const auxGroups = Math.ceil(A.nAux / 2);
+      const auxStartMs = rainuraEndMs + restStep;
+      const auxEndMs = auxGroups > 0 ? auxStartMs + (auxGroups - 1) * restStep : rainuraEndMs;
+
+      const cajasGroups = Math.ceil(A.nCajas / 2);
+      const cajasStartMs = auxEndMs + restStep;
+      const cajasEndMs = cajasGroups > 0 ? cajasStartMs + (cajasGroups - 1) * restStep : auxEndMs;
+
+      const coronasGroups = Math.ceil(A.nCoronas / 2);
+      const coronasStartMs = cajasEndMs + restStep;
+      const coronasEndMs = coronasGroups > 0 ? coronasStartMs + (coronasGroups - 1) * restStep : cajasEndMs;
+
+      const zapGroups = Math.ceil(A.nZap / 2);
+      const zapStartMs = coronasEndMs + restStep;
+      const zapEndMs = zapGroups > 0 ? zapStartMs + (zapGroups - 1) * restStep : coronasEndMs;
+
+      const qRetRainura = kgPerHoleProd;
+      const qRetAux = (A.nAux >= 2 ? 2 : A.nAux) * kgPerHoleProd;
+      const qRetCajas = (A.nCajas >= 2 ? 2 : A.nCajas) * kgPerHoleContorno;
+      const qRetCoronas = (A.nCoronas >= 2 ? 2 : A.nCoronas) * kgPerHoleContorno;
+      const qRetZap = (A.nZap >= 2 ? 2 : A.nZap) * kgPerHoleProd;
+      const qMaxDelayA = Math.max(qRetRainura, qRetAux, qRetCajas, qRetCoronas, qRetZap);
+
+      const sdA = qMaxDelayA > 0 ? A.vibDist / Math.sqrt(qMaxDelayA) : Infinity;
+      const ppvA = qMaxDelayA > 0 ? A.vibK * Math.pow(sdA, -A.vibBeta) : 0;
+
+      const seqA = [
+        { zone: "Rainura (Cuele)", n: A.nRainura, perDelay: 1, step: rainuraStep, start: A.nRainura > 0 ? rainuraStep : 0, end: rainuraEndMs, qDelay: qRetRainura },
+        { zone: "Auxiliares / Destroza", n: A.nAux, perDelay: A.nAux >= 2 ? 2 : A.nAux, step: restStep, start: A.nAux > 0 ? auxStartMs : 0, end: auxEndMs, qDelay: qRetAux },
+        { zone: "Cajas (Contorno)", n: A.nCajas, perDelay: A.nCajas >= 2 ? 2 : A.nCajas, step: restStep, start: A.nCajas > 0 ? cajasStartMs : 0, end: cajasEndMs, qDelay: qRetCajas },
+        { zone: "Coronas (Contorno)", n: A.nCoronas, perDelay: A.nCoronas >= 2 ? 2 : A.nCoronas, step: restStep, start: A.nCoronas > 0 ? coronasStartMs : 0, end: coronasEndMs, qDelay: qRetCoronas },
+        { zone: "Zapateras", n: A.nZap, perDelay: A.nZap >= 2 ? 2 : A.nZap, step: restStep, start: A.nZap > 0 ? zapStartMs : 0, end: zapEndMs, qDelay: qRetZap }
+      ];
+
+      const calcA = {
+        avanceEfectivo, cumpleAvance, Ep, dEqMm, B1, A1, B2, A2, B3, A3, B4, A4,
+        bDestroza, eDestroza, bZap, eZap, bContorno, eContorno,
+        T: T_A, Lc: Lc_A, cartPerHoleProd, kgPerHoleProd, kgPerHoleContorno,
+        nProdHoles, nContornoHoles, nCharged: nChargedA, nTotalHoles: nTotalHolesA,
+        area: areaA, vol: volA, ton: tonA, drilledMeters: drilledMetersA,
+        totalKg: totalKgA, fcVol: fcVolA, fcMass: fcMassA, eqDin60: eqDin60A, perfSpec: perfSpecA,
+        rainuraStep, restStep, seq: seqA, qMaxDelay: qMaxDelayA, sd: sdA, ppv: ppvA,
+        totalDurationMs: zapEndMs
+      };
+
+      // ---------------- ESCENARIO B: ABANICO ----------------
+      const B = st.abanico;
+      const T_B = B.stemFactor * (B.diam / 1000);
+      const qLinearCoupledB = Math.PI * Math.pow(B.diam / 2000, 2) * (exp.bulkDensity * 1000); // kg/m
+      const halfStopeW = B.stopeW / 2;
+
+      const holesB = B.holes.map((h, idx) => {
+        const len = Math.max(0.1, Number(h.len) || 0);
+        const angle = Number(h.angle) || 0;
+        const rad = angle * Math.PI / 180;
+        const Lc = Math.max(0, len - T_B);
+        let kg = 0;
+        let carts = 0;
+        if (B.chargeMode === "cartridge") {
+          carts = exp.cartridgeLen > 0 ? Math.floor(Lc / exp.cartridgeLen) : 0;
+          kg = carts * exp.cartridgeMass;
+        } else {
+          kg = Lc * qLinearCoupledB;
+        }
+        const xTip = len * Math.cos(rad);
+        const yTip = B.pivotY + len * Math.sin(rad);
+        const xStem = Math.min(len, T_B) * Math.cos(rad);
+        const yStem = B.pivotY + Math.min(len, T_B) * Math.sin(rad);
+        const exceedsMaxLen = len > B.maxLen + 1e-6;
+        const outOfStope = (Math.abs(xTip) > halfStopeW + 0.02) || (yTip > B.stopeH + 0.02) || (yTip < -0.02);
+        const stemTooBig = T_B > 0.40 * len;
+        const delayMs = (idx + 1) * 25;
+        return {
+          idx: idx + 1, len, angle, rad, T: T_B, Lc, kg, carts,
+          xTip, yTip, xStem, yStem, exceedsMaxLen, outOfStope, stemTooBig,
+          delayLabel: `MS${idx + 1} (${delayMs} ms)`, delayMs
+        };
+      });
+
+      const nHolesB = holesB.length;
+      const sumLenB = holesB.reduce((s, h) => s + h.len, 0);
+      const avgLenB = nHolesB > 0 ? sumLenB / nHolesB : 0;
+      const ringKgB = holesB.reduce((s, h) => s + h.kg, 0);
+      const maxHoleKgB = holesB.reduce((m, h) => Math.max(m, h.kg), 0);
+
+      // Burden teórico Sudafricano exacto según prompt:
+      // B = SQRT(((L_prom - T)/L_prom) * ((PI*(d/2000)^2 * 1150000) / K_sud) / 1.3)
+      const ratioChargedB = avgLenB > 0 ? Math.max(0, (avgLenB - T_B) / avgLenB) : 0;
+      const qGramPerM = Math.PI * Math.pow(B.diam / 2000, 2) * 1150000;
+      const bSud = (B.kSud > 0 && ratioChargedB > 0)
+        ? Math.sqrt((ratioChargedB * (qGramPerM / B.kSud)) / 1.3)
+        : 0;
+      const eSud = 1.3 * bSud;
+
+      // Método Langefors (E = 1.25 * B, f = 1.0)
+      const bLang = (B.cLang > 0)
+        ? (B.diam / 33) * Math.sqrt((exp.bulkDensity * exp.eqDin60) / (B.cLang * 1.0 * 1.25))
+        : 0;
+      const eLang = 1.25 * bLang;
+
+      const bTheoB = B.burdenMethod === "langefors" ? bLang : bSud;
+      const eTheoB = B.burdenMethod === "langefors" ? eLang : eSud;
+
+      const nRingsB = B.ringSpace > 0 ? Math.floor(B.stopeL / B.ringSpace) : 0;
+      const grossAreaB = B.stopeW * B.stopeH;
+      const galAreaB = B.galW * B.galH;
+      const netAreaB = Math.max(1, grossAreaB - galAreaB);
+
+      const ringVolB = netAreaB * B.ringSpace;
+      const stopeVolB = ringVolB * nRingsB;
+      const ringTonB = ringVolB * rock.density;
+      const stopeTonB = stopeVolB * rock.density;
+      const stopeMetersB = sumLenB * nRingsB;
+      const stopeKgB = ringKgB * nRingsB;
+      const fcVolB = ringVolB > 0 ? ringKgB / ringVolB : 0;
+      const fcMassB = ringTonB > 0 ? ringKgB / ringTonB : 0;
+      const eqDin60RingB = ringKgB * exp.eqDin60;
+      const eqDin60StopeB = stopeKgB * exp.eqDin60;
+
+      const sdB = maxHoleKgB > 0 ? B.vibDist / Math.sqrt(maxHoleKgB) : Infinity;
+      const ppvB = maxHoleKgB > 0 ? B.vibK * Math.pow(sdB, -B.vibBeta) : 0;
+
+      const calcB = {
+        T: T_B, qLinearCoupled: qLinearCoupledB, holes: holesB, nHoles: nHolesB,
+        sumLen: sumLenB, avgLen: avgLenB, ringKg: ringKgB, maxHoleKg: maxHoleKgB,
+        bSud, eSud, bLang, eLang, bTheo: bTheoB, eTheo: eTheoB,
+        nRings: nRingsB, grossArea: grossAreaB, galArea: galAreaB, netArea: netAreaB,
+        ringVol: ringVolB, stopeVol: stopeVolB, ringTon: ringTonB, stopeTon: stopeTonB,
+        stopeMeters: stopeMetersB, stopeKg: stopeKgB, fcVol: fcVolB, fcMass: fcMassB,
+        eqDin60Ring: eqDin60RingB, eqDin60Stope: eqDin60StopeB,
+        sd: sdB, ppv: ppvB
+      };
+
+      // ---------------- MÓDULO POLVORÍN ----------------
+      const P = st.polvorin;
+      let kgPerBlast = P.histKg;
+      let detPerBlast = P.histDet;
+      let modeLabel = `Histórico Planificación (${fmt(P.histKg, 1)} kg/disp)`;
+      if (P.calcMode === "avance") {
+        kgPerBlast = calcA.totalKg;
+        detPerBlast = calcA.nCharged;
+        modeLabel = `Diseño Escenario A (${fmt(calcA.totalKg, 1)} kg/disp)`;
+      } else if (P.calcMode === "abanico") {
+        kgPerBlast = calcB.ringKg;
+        detPerBlast = calcB.nHoles;
+        modeLabel = `Diseño Escenario B (${fmt(calcB.ringKg, 1)} kg/anillo)`;
+      }
+
+      const projEmul = P.blasts * kgPerBlast;
+      const projDet = P.blasts * detPerBlast;
+      const projCord = P.blasts * P.cordPerBlast;
+
+      const balEmul = P.stockEmul - projEmul;
+      const balDet = P.stockDet - projDet;
+      const balCord = P.stockCord - projCord;
+
+      const dailyConsEmul = P.periodDays > 0 ? projEmul / P.periodDays : 0;
+      const leadTimeConsEmul = dailyConsEmul * P.leadTime;
+      const ropEmul = P.minStock + leadTimeConsEmul;
+      const autonomyDays = dailyConsEmul > 0 ? P.stockEmul / dailyConsEmul : Infinity;
+
+      const needsReplenish = (balEmul < P.minStock) || (P.stockEmul <= ropEmul);
+      // Compra teórica necesaria para cubrir el periodo + stock mínimo
+      const requiredPurchaseEmul = Math.max(0, projEmul + P.minStock - P.stockEmul);
+      // Espacio disponible inmediato sin superar capacidad máxima autorizada
+      const maxSingleOrderCap = Math.max(0, P.maxCap - P.stockEmul);
+      // Orden sugerida topeada para no exceder capacidad autorizada del polvorín (1.000 kg)
+      const suggestedPurchaseEmul = Math.min(requiredPurchaseEmul, maxSingleOrderCap);
+      const purchaseExceedsCap = (requiredPurchaseEmul > maxSingleOrderCap + 1e-6) || (P.stockEmul > P.maxCap + 1e-6) || (requiredPurchaseEmul > P.maxCap + 1e-6);
+
+      const suggestedDet = Math.max(0, projDet - P.stockDet);
+      const suggestedCord = Math.max(0, projCord - P.stockCord);
+
+      // Distancia mínima de seguridad SNGM: D = 10 * (W_din60)^(1/3)
+      const wDin60Current = P.stockEmul * exp.eqDin60;
+      const sngmDistCurrent = wDin60Current > 0 ? 10 * Math.cbrt(wDin60Current) : 0;
+      const wDin60Max = P.maxCap * exp.eqDin60;
+      const sngmDistMax = wDin60Max > 0 ? 10 * Math.cbrt(wDin60Max) : 0;
+
+      // Comparativa modos
+      const compareModes = [
+        { key: "historico", label: "Histórico Planificación", kgBlast: P.histKg },
+        { key: "avance", label: "Diseño Escenario A (Avance)", kgBlast: calcA.totalKg },
+        { key: "abanico", label: "Diseño Escenario B (Abanico)", kgBlast: calcB.ringKg }
+      ].map(m => {
+        const tot = m.kgBlast * P.blasts;
+        const bal = P.stockEmul - tot;
+        const dCons = P.periodDays > 0 ? tot / P.periodDays : 0;
+        const auto = dCons > 0 ? P.stockEmul / dCons : Infinity;
+        return { ...m, tot, bal, auto };
+      });
+
+      const calcP = {
+        kgPerBlast, detPerBlast, modeLabel,
+        projEmul, projDet, projCord,
+        balEmul, balDet, balCord,
+        dailyConsEmul, leadTimeConsEmul, ropEmul, autonomyDays,
+        needsReplenish, requiredPurchaseEmul, maxSingleOrderCap, suggestedPurchaseEmul, purchaseExceedsCap,
+        suggestedDet, suggestedCord,
+        wDin60Current, sngmDistCurrent, wDin60Max, sngmDistMax,
+        compareModes
+      };
+
+      // ---------------- AUDITOR AUTOMÁTICO (7 REGLAS) ----------------
+      const audit = buildAudit(st, calcA, calcB, calcP);
+
+      return { A: calcA, B: calcB, P: calcP, audit };
+    }
+
+    function buildAudit(st, calcA, calcB, calcP) {
+      const A = st.avance;
+      const B = st.abanico;
+      const P = st.polvorin;
+      const rules = [];
+
+      // 1A. Taco en Escenario A
+      const stemRatioA = A.H > 0 ? calcA.T / A.H : 1;
+      if (calcA.T > 0.40 * A.H || calcA.Lc <= 0) {
+        rules.push({
+          id: "1A", module: "Escenario A", rule: "Longitud de taco (Avance)",
+          value: `${fmt(calcA.T, 2)} m (${fmt(stemRatioA * 100, 1)}% de H)`,
+          limit: `15·d a 40% H (${fmt(15 * A.diamProd / 1000, 2)}–${fmt(0.40 * A.H, 2)} m)`,
+          severity: "error",
+          msg: `ERROR CRÍTICO [Avance]: Longitud de taco excesiva (${fmt(calcA.T, 2)} m = ${fmt(stemRatioA * 100, 1)}% de H), reduce columna explosiva o deja carga nula.`
+        });
+      } else if (A.stemFactor < 15) {
+        rules.push({
+          id: "1A", module: "Escenario A", rule: "Longitud de taco (Avance)",
+          value: `${fmt(calcA.T, 2)} m (${A.stemFactor}·d)`,
+          limit: `≥ 15·d (${fmt(15 * A.diamProd / 1000, 2)} m)`,
+          severity: "warning",
+          msg: `ADVERTENCIA [Avance]: Factor de taco menor a 15·d (${A.stemFactor}·d). Riesgo de soplado y proyección de fragmentos.`
+        });
+      } else {
+        rules.push({
+          id: "1A", module: "Escenario A", rule: "Longitud de taco (Avance)",
+          value: `${fmt(calcA.T, 2)} m (${A.stemFactor}·d / ${fmt(stemRatioA * 100, 1)}%)`,
+          limit: `15·d a 40% H`,
+          severity: "ok",
+          msg: "Taco de producción dentro de rango normativo óptimo."
+        });
+      }
+
+      // 1B. Taco en Escenario B
+      const minLenB = calcB.holes.reduce((m, h) => Math.min(m, h.len), Infinity);
+      const anyStemExcessB = calcB.holes.some(h => h.stemTooBig);
+      if (anyStemExcessB) {
+        rules.push({
+          id: "1B", module: "Escenario B", rule: "Longitud de taco (Abanico)",
+          value: `${fmt(calcB.T, 2)} m vs pozo mín ${fmt(minLenB, 1)} m`,
+          limit: `15·d a 40% L_pozo`,
+          severity: "error",
+          msg: `ERROR CRÍTICO [Abanico]: Taco (${fmt(calcB.T, 2)} m) supera el 40% de al menos un pozo del abanico.`
+        });
+      } else if (B.stemFactor < 15) {
+        rules.push({
+          id: "1B", module: "Escenario B", rule: "Longitud de taco (Abanico)",
+          value: `${fmt(calcB.T, 2)} m (${B.stemFactor}·d)`,
+          limit: `≥ 15·d (${fmt(15 * B.diam / 1000, 2)} m)`,
+          severity: "warning",
+          msg: `ADVERTENCIA [Abanico]: Taco insuficiente (${B.stemFactor}·d < 15·d). Aumentar retención de gases.`
+        });
+      } else {
+        rules.push({
+          id: "1B", module: "Escenario B", rule: "Longitud de taco (Abanico)",
+          value: `${fmt(calcB.T, 2)} m (${B.stemFactor}·d)`,
+          limit: `15·d a 40% L_pozo`,
+          severity: "ok",
+          msg: "Longitud de taco en abanico conforme."
+        });
+      }
+
+      // 2. Longitud perforación Abanico > L_max o fuera del contorno del caserón
+      const overMaxHoles = calcB.holes.filter(h => h.exceedsMaxLen);
+      const outStopeHoles = calcB.holes.filter(h => h.outOfStope);
+      if (overMaxHoles.length > 0) {
+        rules.push({
+          id: "2A", module: "Escenario B", rule: "Longitud máx. de perforación",
+          value: `Pozos #${overMaxHoles.map(h => h.idx).join(", #")} (> ${B.maxLen} m)`,
+          limit: `≤ ${fmt(B.maxLen, 1)} m`,
+          severity: "error",
+          msg: `ERROR CRÍTICO [Abanico]: Pozo(s) #${overMaxHoles.map(h => h.idx).join(", #")} superan la longitud máxima disponible de perforación (${fmt(B.maxLen, 1)} m).`
+        });
+      } else {
+        rules.push({
+          id: "2A", module: "Escenario B", rule: "Longitud máx. de perforación",
+          value: `Máx. ${fmt(Math.max(...calcB.holes.map(h => h.len)), 1)} m`,
+          limit: `≤ ${fmt(B.maxLen, 1)} m`,
+          severity: "ok",
+          msg: "Todos los pozos respetan el alcance máximo del equipo."
+        });
+      }
+
+      if (outStopeHoles.length > 0) {
+        rules.push({
+          id: "2B", module: "Escenario B", rule: "Contorno geométrico del caserón",
+          value: `${outStopeHoles.length} pozo(s) fuera (#${outStopeHoles.map(h => h.idx).join(", #")})`,
+          limit: `|X| ≤ ${fmt(B.stopeW / 2, 1)} m, Y ≤ ${fmt(B.stopeH, 1)} m`,
+          severity: overMaxHoles.length > 0 ? "error" : "warning",
+          msg: `ALERTA GEOMÉTRICA [Abanico]: Pozo(s) #${outStopeHoles.map(h => h.idx).join(", #")} sobrepasan el contorno del caserón (${B.stopeW}×${B.stopeH} m) — riesgo de dilución. Use "Ajustar a Caserón" o corrija largos.`
+        });
+      } else {
+        rules.push({
+          id: "2B", module: "Escenario B", rule: "Contorno geométrico del caserón",
+          value: "100% dentro del caserón",
+          limit: `|X| ≤ ${fmt(B.stopeW / 2, 1)} m, Y ≤ ${fmt(B.stopeH, 1)} m`,
+          severity: "ok",
+          msg: "Todas las puntas de pozos quedan confinadas dentro del caserón."
+        });
+      }
+
+      // 3. Avance efectivo vs objetivo
+      if (!calcA.cumpleAvance) {
+        rules.push({
+          id: "3", module: "Escenario A", rule: "Cumplimiento Avance Objetivo",
+          value: `${fmt(calcA.avanceEfectivo, 2)} m`,
+          limit: `≥ ${fmt(A.targetAdvance, 2)} m`,
+          severity: "error",
+          msg: `ERROR CRÍTICO [Avance]: Avance efectivo (${fmt(calcA.avanceEfectivo, 2)} m) es inferior al avance objetivo (${fmt(A.targetAdvance, 2)} m). Revisar longitud de barra o eficiencia.`
+        });
+      } else {
+        rules.push({
+          id: "3", module: "Escenario A", rule: "Cumplimiento Avance Objetivo",
+          value: `${fmt(calcA.avanceEfectivo, 2)} m (${A.efficiency}%)`,
+          limit: `≥ ${fmt(A.targetAdvance, 2)} m`,
+          severity: "ok",
+          msg: "Cumple con el avance objetivo por disparo."
+        });
+      }
+
+      // 4. Burden práctico vs Burden teórico máximo (Abanico)
+      if (B.ringSpace > calcB.bTheo + 1e-6) {
+        rules.push({
+          id: "4", module: "Escenario B", rule: "Burden Práctico vs Teórico Máx.",
+          value: `B_prác = ${fmt(B.ringSpace, 2)} m`,
+          limit: `≤ B_teó = ${fmt(calcB.bTheo, 2)} m`,
+          severity: "error",
+          msg: `ERROR CRÍTICO [Abanico]: Separación entre anillos (${fmt(B.ringSpace, 2)} m) excede el Burden teórico máximo (${fmt(calcB.bTheo, 2)} m) — alto riesgo de bolones y mala fragmentación.`
+        });
+      } else {
+        rules.push({
+          id: "4", module: "Escenario B", rule: "Burden Práctico vs Teórico Máx.",
+          value: `B_prác = ${fmt(B.ringSpace, 2)} m`,
+          limit: `≤ B_teó = ${fmt(calcB.bTheo, 2)} m`,
+          severity: "ok",
+          msg: `Burden práctico con margen de seguridad (${fmt((1 - B.ringSpace / calcB.bTheo) * 100, 1)}% bajo B_teórico).`
+        });
+      }
+
+      // 5. Factor de carga fuera de rango subterráneo (0.20 a 4.50 kg/m³)
+      const checkFC = (id, mod, fc) => {
+        if (fc < 0.20 || fc > 4.50) {
+          rules.push({
+            id, module: mod, rule: "Factor de Carga Volumétrico",
+            value: `${fmt(fc, 2)} kg/m³`,
+            limit: `0.20 – 4.50 kg/m³`,
+            severity: "error",
+            msg: `ERROR CRÍTICO [${mod}]: Factor de carga (${fmt(fc, 2)} kg/m³) fuera del rango típico subterráneo (0.20–4.50 kg/m³).`
+          });
+        } else {
+          rules.push({
+            id, module: mod, rule: "Factor de Carga Volumétrico",
+            value: `${fmt(fc, 2)} kg/m³`,
+            limit: `0.20 – 4.50 kg/m³`,
+            severity: "ok",
+            msg: "Factor de carga dentro del rango operacional subterráneo."
+          });
+        }
+      };
+      checkFC("5A", "Escenario A", calcA.fcVol);
+      checkFC("5B", "Escenario B", calcB.fcVol);
+
+      // 6. Quiebre de stock en Polvorín / Exceso de capacidad autorizada
+      if (calcP.balEmul < 0) {
+        rules.push({
+          id: "6A", module: "Polvorín", rule: "Balance Stock Emulsión",
+          value: `${fmt(calcP.balEmul, 1)} kg`,
+          limit: `≥ ${fmt(P.minStock, 0)} kg (mín)`,
+          severity: "error",
+          msg: `ERROR CRÍTICO [Polvorín]: Quiebre total de stock de emulsión (balance negativo de ${fmt(calcP.balEmul, 1)} kg). Planificación inviable sin reabastecimiento.`
+        });
+      } else if (calcP.balEmul < P.minStock) {
+        rules.push({
+          id: "6A", module: "Polvorín", rule: "Balance Stock Emulsión",
+          value: `${fmt(calcP.balEmul, 1)} kg`,
+          limit: `≥ ${fmt(P.minStock, 0)} kg (mín)`,
+          severity: "warning",
+          msg: `ADVERTENCIA [Polvorín]: Balance final de emulsión (${fmt(calcP.balEmul, 1)} kg) cae bajo el stock mínimo de seguridad (${fmt(P.minStock, 0)} kg). Emitir orden de compra.`
+        });
+      } else {
+        rules.push({
+          id: "6A", module: "Polvorín", rule: "Balance Stock Emulsión",
+          value: `${fmt(calcP.balEmul, 1)} kg`,
+          limit: `≥ ${fmt(P.minStock, 0)} kg`,
+          severity: "ok",
+          msg: "Stock de emulsión suficiente sobre el mínimo de seguridad."
+        });
+      }
+
+      if (calcP.balDet < 0 || calcP.balCord < 0) {
+        rules.push({
+          id: "6B", module: "Polvorín", rule: "Stock Accesorios (Detonadores / Cordón)",
+          value: `Det: ${fmtInt(calcP.balDet)} | Cord: ${fmt(calcP.balCord, 0)} m`,
+          limit: `≥ 0`,
+          severity: "error",
+          msg: `ERROR CRÍTICO [Polvorín]: Quiebre de stock en accesorios de iniciación (Detonadores: ${fmtInt(calcP.balDet)} unid, Cordón: ${fmt(calcP.balCord, 0)} m).`
+        });
+      } else {
+        rules.push({
+          id: "6B", module: "Polvorín", rule: "Stock Accesorios (Detonadores / Cordón)",
+          value: `Det: ${fmtInt(calcP.balDet)} | Cord: ${fmt(calcP.balCord, 0)} m`,
+          limit: `≥ 0`,
+          severity: "ok",
+          msg: "Stock de detonadores y cordón detonante cubre los disparos."
+        });
+      }
+
+      if (calcP.purchaseExceedsCap) {
+        rules.push({
+          id: "6C", module: "Polvorín", rule: "Capacidad Máxima Autorizada Polvorín",
+          value: `Req. compra ${fmt(calcP.requiredPurchaseEmul, 0)} kg / Disp. ${fmt(calcP.maxSingleOrderCap, 0)} kg`,
+          limit: `≤ ${fmt(P.maxCap, 0)} kg autorizados`,
+          severity: "error",
+          msg: `ERROR CRÍTICO [Polvorín]: Compra requerida (${fmt(calcP.requiredPurchaseEmul, 0)} kg) o inventario excede la capacidad máxima autorizada de ${fmt(P.maxCap, 0)} kg. Requiere despachos parciales.`
+        });
+      } else {
+        rules.push({
+          id: "6C", module: "Polvorín", rule: "Capacidad Máxima Autorizada Polvorín",
+          value: `Stock + Compra = ${fmt(P.stockEmul + calcP.suggestedPurchaseEmul, 0)} kg`,
+          limit: `≤ ${fmt(P.maxCap, 0)} kg`,
+          severity: "ok",
+          msg: "Inventario y orden sugerida cumplen la resolución de capacidad autorizada."
+        });
+      }
+
+      // 7. Vibraciones PPV > límite normativo
+      if (calcA.ppv > A.vibLimit) {
+        rules.push({
+          id: "7A", module: "Escenario A", rule: "Vibraciones Devine (PPV Avance)",
+          value: `${fmt(calcA.ppv, 2)} mm/s`,
+          limit: `≤ ${fmt(A.vibLimit, 1)} mm/s`,
+          severity: "error",
+          msg: `ERROR CRÍTICO [Avance]: Vibración estimada PPV (${fmt(calcA.ppv, 2)} mm/s) supera límite normativo (${fmt(A.vibLimit, 1)} mm/s). Reducir carga operante por retardo.`
+        });
+      } else {
+        rules.push({
+          id: "7A", module: "Escenario A", rule: "Vibraciones Devine (PPV Avance)",
+          value: `${fmt(calcA.ppv, 2)} mm/s`,
+          limit: `≤ ${fmt(A.vibLimit, 1)} mm/s`,
+          severity: "ok",
+          msg: "Nivel de vibración en galería dentro de norma."
+        });
+      }
+
+      if (calcB.ppv > B.vibLimit) {
+        rules.push({
+          id: "7B", module: "Escenario B", rule: "Vibraciones Devine (PPV Abanico)",
+          value: `${fmt(calcB.ppv, 2)} mm/s`,
+          limit: `≤ ${fmt(B.vibLimit, 1)} mm/s`,
+          severity: "error",
+          msg: `ERROR CRÍTICO [Abanico]: Vibración estimada PPV (${fmt(calcB.ppv, 2)} mm/s) supera límite normativo (${fmt(B.vibLimit, 1)} mm/s). Evaluar desfase por retardo o carga desacoplada.`
+        });
+      } else {
+        rules.push({
+          id: "7B", module: "Escenario B", rule: "Vibraciones Devine (PPV Abanico)",
+          value: `${fmt(calcB.ppv, 2)} mm/s`,
+          limit: `≤ ${fmt(B.vibLimit, 1)} mm/s`,
+          severity: "ok",
+          msg: "Nivel de vibración en abanico dentro de norma."
+        });
+      }
+
+      const errors = rules.filter(r => r.severity === "error");
+      const warnings = rules.filter(r => r.severity === "warning");
+      return { rules, errors, warnings };
+    }
+
+    /* ============================================================================
+       3. GENERADORES DE DIAGRAMAS 2D INTERACTIVOS (SVG ALTA CALIDAD)
+    ============================================================================ */
+    function renderAvanceSVG(st, calcA, showDelays = true) {
+      const A = st.avance;
+      const W = A.width;
+      const H_tun = A.height;
+      const halfW = W / 2;
+      const wallH = Math.max(0, H_tun - halfW);
+
+      // SVG coordinate system: left pane = Front tunnel view (0..540), right pane = Charging profile (555..820)
+      const svgW = 840, svgH = 470;
+      const padL = 62, padR = 30, padT = 36, padB = 54;
+      const viewW = 450, viewH = 380;
+      const scale = Math.min(viewW / (W + 1.0), viewH / (H_tun + 0.8));
+      const cx = padL + viewW / 2;
+      const baseY = padT + viewH - 18;
+
+      const toX = x => cx + x * scale;
+      const toY = y => baseY - y * scale;
+
+      // Helper to check if point is inside bóveda baúl
+      const archCenterY = wallH;
+      const archR = halfW;
+
+      // Build hole coordinates by family
+      const holes = [];
+      const cutY = Math.min(wallH + 0.25, H_tun * 0.44);
+
+      // 1. Tiros de Alivio (102 mm)
+      const nRel = Math.max(1, A.nRelief);
+      const relSpacing = (A.diamRelief / 1000) * 1.35;
+      for (let i = 0; i < nRel; i++) {
+        const offset = nRel === 1 ? 0 : (i - (nRel - 1) / 2) * relSpacing;
+        holes.push({
+          id: `AL-${i + 1}`, family: "Alivio (Vacío)", color: "#ffffff", stroke: "#94a3b8",
+          x: 0, y: cutY + offset, r: Math.max(6.5, (A.diamRelief / 1000) * scale * 0.65),
+          delay: "0 ms (Vacío)", kg: 0, isRelief: true
+        });
+      }
+
+      // 2. Rainura (4 secciones cuadrantes en torno al cuele)
+      const qRadii = [
+        Math.max(0.28, calcA.B1 * 1.25),
+        Math.max(0.50, calcA.B2 * 1.35),
+        Math.max(0.76, calcA.B3 * 1.25),
+        Math.max(1.04, Math.min(halfW * 0.56, calcA.B4 * 1.22))
+      ];
+      let rIdx = 0;
+      for (let q = 0; q < 4 && rIdx < A.nRainura; q++) {
+        const rad = qRadii[q];
+        const rot = (q % 2 === 0) ? Math.PI / 4 : 0; // alternate diamond & square (Holmberg)
+        const holesInQuad = (q === 3) ? (A.nRainura - rIdx) : Math.min(4, A.nRainura - rIdx);
+        for (let k = 0; k < holesInQuad; k++) {
+          const ang = rot + (2 * Math.PI * k) / holesInQuad;
+          const hx = Math.max(-halfW + 0.45, Math.min(halfW - 0.45, rad * Math.cos(ang)));
+          const hy = Math.max(0.45, Math.min(H_tun - 0.55, cutY + rad * Math.sin(ang)));
+          rIdx++;
+          holes.push({
+            id: `R-${rIdx}`, family: `Rainura (Sec. ${q + 1})`, color: "#ef4444", stroke: "#fecaca",
+            x: hx, y: hy, r: 5.2,
+            delay: `${rIdx * calcA.rainuraStep} ms`, delayNum: rIdx * calcA.rainuraStep,
+            kg: calcA.kgPerHoleProd
+          });
+        }
+      }
+
+      // 3. Auxiliares / Destroza (anillo intermedio entre rainura y contorno)
+      const auxStartMs = calcA.seq[1].start;
+      const auxPoints = [];
+      const nAux = A.nAux;
+      for (let i = 0; i < nAux; i++) {
+        const t = nAux > 1 ? i / (nAux - 1) : 0.5;
+        // Distribute around upper & side ring between cut and contour
+        const ang = (-0.18 * Math.PI) + t * (1.36 * Math.PI); // from lower-right around arch to lower-left
+        const rx = halfW * 0.72;
+        const ry = (H_tun - cutY) * 0.68;
+        let hx = rx * Math.cos(ang);
+        let hy = cutY + ry * Math.sin(ang);
+        if (hy < 0.65) hy = 0.65;
+        if (hy > H_tun - 0.52) hy = H_tun - 0.52;
+        auxPoints.push({ hx, hy });
+      }
+      auxPoints.forEach((p, i) => {
+        const dMs = auxStartMs + Math.floor(i / 2) * calcA.restStep;
+        holes.push({
+          id: `AX-${i + 1}`, family: "Auxiliares / Destroza", color: "#f59e0b", stroke: "#fef3c7",
+          x: p.hx, y: p.hy, r: 5,
+          delay: `${dMs} ms`, delayNum: dMs, kg: calcA.kgPerHoleProd
+        });
+      });
+
+      // 4. Cajas (paredes laterales izquierda y derecha)
+      const cajasStartMs = calcA.seq[2].start;
+      const leftCajas = Math.ceil(A.nCajas / 2);
+      const rightCajas = A.nCajas - leftCajas;
+      const marginWall = 0.14;
+      let cCount = 0;
+      const placeWall = (side, count) => {
+        for (let i = 0; i < count; i++) {
+          const yFrac = count > 1 ? (i + 0.5) / count : 0.5;
+          const hy = 0.55 + yFrac * Math.max(0.6, wallH - 0.45);
+          const hx = side * (halfW - marginWall);
+          const dMs = cajasStartMs + Math.floor(cCount / 2) * calcA.restStep;
+          cCount++;
+          holes.push({
+            id: `CJ-${cCount}`, family: "Cajas (Contorno)", color: "#06b6d4", stroke: "#cffafe",
+            x: hx, y: hy, r: 4.8,
+            delay: `${dMs} ms`, delayNum: dMs, kg: calcA.kgPerHoleContorno
+          });
+        }
+      };
+      placeWall(-1, leftCajas);
+      placeWall(1, rightCajas);
+
+      // 5. Coronas (arco superior de bóveda, evitando esquina exacta de cajas)
+      const coronasStartMs = calcA.seq[3].start;
+      for (let i = 0; i < A.nCoronas; i++) {
+        const t = A.nCoronas > 1 ? i / (A.nCoronas - 1) : 0.5;
+        const ang = (0.94 * Math.PI) - t * (0.88 * Math.PI); // 169° left to 11° right
+        const rArch = Math.max(0.2, archR - 0.14);
+        const hx = rArch * Math.cos(ang);
+        const hy = Math.min(H_tun - 0.12, archCenterY + rArch * Math.sin(ang));
+        const dMs = coronasStartMs + Math.floor(i / 2) * calcA.restStep;
+        holes.push({
+          id: `CR-${i + 1}`, family: "Coronas (Contorno)", color: "#10b981", stroke: "#d1fae5",
+          x: hx, y: hy, r: 4.8,
+          delay: `${dMs} ms`, delayNum: dMs, kg: calcA.kgPerHoleContorno
+        });
+      }
+
+      // 6. Zapateras (piso de galería)
+      const zapStartMs = calcA.seq[4].start;
+      for (let i = 0; i < A.nZap; i++) {
+        const t = A.nZap > 1 ? i / (A.nZap - 1) : 0.5;
+        const hx = -(halfW - 0.16) + t * (W - 0.32);
+        const hy = 0.14;
+        const dMs = zapStartMs + Math.floor(i / 2) * calcA.restStep;
+        holes.push({
+          id: `ZP-${i + 1}`, family: "Zapateras", color: "#a855f7", stroke: "#f3e8ff",
+          x: hx, y: hy, r: 5,
+          delay: `${dMs} ms`, delayNum: dMs, kg: calcA.kgPerHoleProd
+        });
+      }
+
+      // Tunnel contour path (Bóveda Baúl)
+      const xLeft = toX(-halfW), xRight = toX(halfW);
+      const yFloor = toY(0), ySpring = toY(wallH);
+      const rPx = archR * scale;
+      const tunnelPath = `M ${xLeft} ${yFloor} L ${xLeft} ${ySpring} A ${rPx} ${rPx} 0 0 1 ${xRight} ${ySpring} L ${xRight} ${yFloor} Z`;
+
+      // Grid lines
+      let gridSvg = "";
+      const xMinGrid = Math.floor(-halfW - 0.5), xMaxGrid = Math.ceil(halfW + 0.5);
+      for (let gx = xMinGrid; gx <= xMaxGrid; gx++) {
+        const px = toX(gx);
+        gridSvg += `<line x1="${px}" y1="${padT - 8}" x2="${px}" y2="${yFloor}" stroke="#1b2636" stroke-width="${gx === 0 ? 1.2 : 0.7}" stroke-dasharray="${gx === 0 ? '4,3' : ''}"/>`;
+        gridSvg += `<text x="${px}" y="${yFloor + 18}" fill="#7f93ad" font-size="10" font-family="monospace" text-anchor="middle">${gx.toFixed(0)}m</text>`;
+      }
+      const yMaxGrid = Math.ceil(H_tun);
+      for (let gy = 0; gy <= yMaxGrid; gy++) {
+        const py = toY(gy);
+        gridSvg += `<line x1="${padL - 8}" y1="${py}" x2="${padL + viewW + 10}" y2="${py}" stroke="#1b2636" stroke-width="0.7"/>`;
+        gridSvg += `<text x="${padL - 14}" y="${py + 3}" fill="#7f93ad" font-size="10" font-family="monospace" text-anchor="end">${gy.toFixed(0)}m</text>`;
+      }
+
+      // Cut quadrant dashed outlines
+      let quadSvg = "";
+      qRadii.forEach((rad, q) => {
+        const pts = [];
+        const rot = (q % 2 === 0) ? Math.PI / 4 : 0;
+        for (let k = 0; k < 4; k++) {
+          const ang = rot + (Math.PI / 2) * k;
+          pts.push(`${toX(rad * Math.cos(ang))},${toY(cutY + rad * Math.sin(ang))}`);
+        }
+        quadSvg += `<polygon points="${pts.join(" ")}" fill="none" stroke="rgba(239,68,68,0.28)" stroke-width="1" stroke-dasharray="3,3"/>`;
+      });
+
+      // Hole circles + delay labels (radially offset to prevent overlap)
+      let holesSvg = "";
+      holes.forEach(h => {
+        const px = toX(h.x), py = toY(h.y);
+        const tip = `${h.id} | ${h.family}\\nCoord: X=${fmt(h.x, 2)} m, Y=${fmt(h.y, 2)} m\\nCarga: ${fmt(h.kg, 2)} kg\\nRetardo: ${h.delay}`;
+        holesSvg += `<g class="svg-hole" data-tip="${tip}" style="cursor:pointer">`;
+        holesSvg += `<circle cx="${px}" cy="${py}" r="${h.r}" fill="${h.color}" stroke="${h.stroke}" stroke-width="${h.isRelief ? 2 : 1.2}"/>`;
+        if (showDelays && !h.isRelief) {
+          let lx = px + h.r + 3, ly = py - 3, anchor = "start";
+          if (h.family.startsWith("Cajas")) {
+            lx = h.x < 0 ? px - h.r - 4 : px + h.r + 4;
+            ly = py + 3;
+            anchor = h.x < 0 ? "end" : "start";
+          } else if (h.family.startsWith("Coronas")) {
+            const ang = Math.atan2(h.y - archCenterY, h.x);
+            lx = px + Math.cos(ang) * 12;
+            ly = py - Math.sin(ang) * 11 + 3;
+            anchor = Math.cos(ang) < -0.25 ? "end" : (Math.cos(ang) > 0.25 ? "start" : "middle");
+          } else if (h.family.startsWith("Zapateras")) {
+            lx = px; ly = py - 8; anchor = "middle";
+          } else if (h.x < -0.05) {
+            lx = px - h.r - 3; anchor = "end";
+          }
+          holesSvg += `<text x="${lx}" y="${ly}" fill="#cbd5e1" font-size="7.8" font-family="monospace" font-weight="700" text-anchor="${anchor}">${h.delayNum}</text>`;
+        }
+        holesSvg += `</g>`;
+      });
+
+      // Right Panel: Longitudinal Hole Charging Profile (Taco vs Carga Explosiva)
+      const pX = 560, pW = 264;
+      const barX = pX + 20, barW = 220;
+      const stemFrac = A.H > 0 ? Math.min(1, calcA.T / A.H) : 0;
+      const chgFrac = Math.max(0, 1 - stemFrac);
+      const stemPx = barW * stemFrac;
+      const chgPx = barW * chgFrac;
+
+      // Cartridge segments inside Production hole
+      let cartSvg = "";
+      if (calcA.cartPerHoleProd > 0 && chgPx > 8) {
+        const nDraw = Math.min(calcA.cartPerHoleProd, 18);
+        const segW = chgPx / nDraw;
+        for (let i = 0; i < nDraw; i++) {
+          cartSvg += `<rect x="${barX + stemPx + i * segW + 1}" y="132" width="${Math.max(2, segW - 2)}" height="28" rx="2" fill="#ef4444" stroke="#fca5a5" stroke-width="0.7"/>`;
+        }
+      }
+
+      const stemColor = (calcA.T > 0.4 * A.H || A.stemFactor < 15) ? "#ef4444" : "#d97706";
+      const profileSvg = `
+        <rect x="${pX}" y="18" width="${pW}" height="432" rx="8" fill="#0d141e" stroke="#263447" stroke-width="1"/>
+        <text x="${pX + pW / 2}" y="42" fill="#f59e0b" font-size="11.5" font-weight="800" text-anchor="middle">PERFIL DE CARGA DEL POZO</text>
+        <text x="${pX + pW / 2}" y="58" fill="#93a4bc" font-size="9.5" font-family="monospace" text-anchor="middle">H = ${fmt(A.H, 2)} m | Ø = ${A.diamProd} mm | T = ${fmt(calcA.T, 2)} m</text>
+
+        <!-- Pozo Producción -->
+        <text x="${barX}" y="94" fill="#e6edf6" font-size="10" font-weight="700">1. Pozo Producción (Rainura/Aux/Zap)</text>
+        <text x="${barX}" y="109" fill="#93a4bc" font-size="9" font-family="monospace">${calcA.cartPerHoleProd} cart. × ${fmt(st.explosive.cartridgeMass, 2)} kg = ${fmt(calcA.kgPerHoleProd, 2)} kg/pozo</text>
+
+        <!-- Collar face line -->
+        <line x1="${barX}" y1="122" x2="${barX}" y2="174" stroke="#94a3b8" stroke-width="2"/>
+        <text x="${barX}" y="186" fill="#94a3b8" font-size="8.5" font-family="monospace">Boca (0m)</text>
+        <text x="${barX + barW}" y="186" fill="#94a3b8" font-size="8.5" font-family="monospace" text-anchor="end">Fondo (${fmt(A.H, 1)}m)</text>
+
+        <!-- Borehole outline -->
+        <rect x="${barX}" y="128" width="${barW}" height="36" rx="4" fill="#111827" stroke="#475569" stroke-width="1.2"/>
+        <!-- Taco -->
+        <rect x="${barX}" y="130" width="${stemPx}" height="32" rx="2" fill="${stemColor}" fill-opacity="0.78"/>
+        <!-- Cartuchos -->
+        ${cartSvg}
+        <!-- Detonador fondo -->
+        <circle cx="${barX + barW - 8}" cy="146" r="4.5" fill="#facc15" stroke="#fff" stroke-width="1"/>
+        <!-- Etiquetas -->
+        <text x="${barX + stemPx / 2}" y="150" fill="#fff" font-size="8.5" font-weight="800" text-anchor="middle">${stemPx > 32 ? 'TACO' : ''}</text>
+        <text x="${barX + stemPx + chgPx / 2}" y="123" fill="#fca5a5" font-size="8.5" font-family="monospace" text-anchor="middle">Lc = ${fmt(calcA.Lc, 2)} m</text>
+        <text x="${barX + stemPx / 2}" y="123" fill="#fde047" font-size="8.5" font-family="monospace" text-anchor="middle">T=${fmt(calcA.T, 2)}m</text>
+
+        <!-- Pozo Contorno -->
+        <text x="${barX}" y="232" fill="#67e8f9" font-size="10" font-weight="700">2. Pozo Contorno (Coronas / Cajas)</text>
+        <text x="${barX}" y="247" fill="#93a4bc" font-size="9" font-family="monospace">${A.contourReduced ? `Desacoplada (${fmt(A.contourLinearKg, 2)} kg/m)` : 'Igual a Producción'} = ${fmt(calcA.kgPerHoleContorno, 2)} kg</text>
+        <rect x="${barX}" y="260" width="${barW}" height="32" rx="4" fill="#111827" stroke="#475569" stroke-width="1.2"/>
+        <rect x="${barX}" y="262" width="${stemPx}" height="28" rx="2" fill="${stemColor}" fill-opacity="0.72"/>
+        <rect x="${barX + stemPx}" y="${A.contourReduced ? 270 : 263}" width="${chgPx}" height="${A.contourReduced ? 12 : 26}" rx="2" fill="#06b6d4" fill-opacity="0.88"/>
+        <circle cx="${barX + barW - 8}" cy="276" r="4" fill="#facc15" stroke="#fff" stroke-width="1"/>
+        <text x="${barX + barW / 2}" y="308" fill="#7f93ad" font-size="8.5" font-family="monospace" text-anchor="middle">${A.contourReduced ? 'Espacio anular de aire (menor daño a roca)' : 'Carga acoplada estándar'}</text>
+
+        <!-- Cuadro Resumen Geométrico -->
+        <rect x="${barX}" y="328" width="${barW}" height="106" rx="6" fill="#111a26" stroke="#263447"/>
+        <text x="${barX + 10}" y="348" fill="#f59e0b" font-size="9.5" font-weight="800">RESUMEN VOLADURA AVANCE</text>
+        <text x="${barX + 10}" y="366" fill="#cbd5e1" font-size="9" font-family="monospace">Área Bóveda : ${fmt(calcA.area, 2)} m²</text>
+        <text x="${barX + 10}" y="382" fill="#cbd5e1" font-size="9" font-family="monospace">Avance Efec.: ${fmt(calcA.avanceEfectivo, 2)} m (${calcA.cumpleAvance ? 'OK' : 'BAJO'})</text>
+        <text x="${barX + 10}" y="398" fill="#cbd5e1" font-size="9" font-family="monospace">Error Ep    : ${fmt(calcA.Ep, 3)} m</text>
+        <text x="${barX + 10}" y="414" fill="#cbd5e1" font-size="9" font-family="monospace">Total Pozos : ${calcA.nTotalHoles} (${calcA.nCharged} carg + ${A.nRelief} aliv)</text>
+        <text x="${barX + 10}" y="429" fill="#6ee7b7" font-size="9" font-family="monospace">Factor Carga: ${fmt(calcA.fcVol, 2)} kg/m³</text>
+      `;
+
+      return `
+        <svg viewBox="0 0 ${svgW} ${svgH}" xmlns="http://www.w3.org/2000/svg">
+          <rect width="${svgW}" height="${svgH}" fill="#090d13" rx="6"/>
+          <text x="${cx}" y="20" fill="#e6edf6" font-size="12" font-weight="800" text-anchor="middle">VISTA FRONTAL GALERÍA BÓVEDA BAÚL (${fmt(W, 1)} m × ${fmt(H_tun, 1)} m)</text>
+          ${gridSvg}
+          <!-- Contorno túnel -->
+          <path d="${tunnelPath}" fill="rgba(30, 41, 59, 0.58)" stroke="#f59e0b" stroke-width="2.4"/>
+          ${quadSvg}
+          <!-- Cotas -->
+          <line x1="${xLeft}" y1="${yFloor + 32}" x2="${xRight}" y2="${yFloor + 32}" stroke="#06b6d4" stroke-width="1.2"/>
+          <text x="${cx}" y="${yFloor + 45}" fill="#67e8f9" font-size="10" font-family="monospace" font-weight="700" text-anchor="middle">Ancho = ${fmt(W, 2)} m</text>
+          <line x1="${xLeft - 24}" y1="${yFloor}" x2="${xLeft - 24}" y2="${toY(H_tun)}" stroke="#06b6d4" stroke-width="1.2"/>
+          <text x="${xLeft - 28}" y="${(yFloor + toY(H_tun)) / 2}" fill="#67e8f9" font-size="10" font-family="monospace" font-weight="700" text-anchor="middle" transform="rotate(-90 ${xLeft - 28} ${(yFloor + toY(H_tun)) / 2})">Alto = ${fmt(H_tun, 2)} m</text>
+          ${holesSvg}
+          ${profileSvg}
+        </svg>
+      `;
+    }
+
+    function renderAbanicoSVG(st, calcB, showMirror = false) {
+      const B = st.abanico;
+      const svgW = 840, svgH = 510;
+      const padL = 70, padR = 55, padT = 36, padB = 52;
+      const drawW = svgW - padL - padR;
+      const drawH = svgH - padT - padB;
+
+      // Determine bounds including stope and any overhanging holes
+      const halfStopeW = B.stopeW / 2;
+      let maxAbsX = halfStopeW + 1.5;
+      let maxY = B.stopeH + 1.5;
+      calcB.holes.forEach(h => {
+        maxAbsX = Math.max(maxAbsX, Math.abs(h.xTip) + 1.2);
+        maxY = Math.max(maxY, h.yTip + 1.2);
+      });
+
+      const scale = Math.min(drawW / (2 * maxAbsX), drawH / maxY);
+      const originX = padL + drawW / 2;
+      const originY = padT + drawH;
+
+      const toX = x => originX + x * scale;
+      const toY = y => originY - y * scale;
+
+      // Grid
+      let gridSvg = "";
+      const xStep = maxAbsX > 10 ? 2 : 1;
+      for (let gx = -Math.ceil(maxAbsX); gx <= Math.ceil(maxAbsX); gx += xStep) {
+        const px = toX(gx);
+        if (px < padL - 10 || px > svgW - padR + 10) continue;
+        gridSvg += `<line x1="${px}" y1="${padT}" x2="${px}" y2="${originY}" stroke="#192333" stroke-width="${gx === 0 ? 1.2 : 0.7}" stroke-dasharray="${gx === 0 ? '4,3' : ''}"/>`;
+        gridSvg += `<text x="${px}" y="${originY + 18}" fill="#7f93ad" font-size="9.5" font-family="monospace" text-anchor="middle">${gx}m</text>`;
+      }
+      const yStep = maxY > 18 ? 3 : 2;
+      for (let gy = 0; gy <= Math.ceil(maxY); gy += yStep) {
+        const py = toY(gy);
+        if (py < padT - 5) continue;
+        gridSvg += `<line x1="${padL}" y1="${py}" x2="${svgW - padR}" y2="${py}" stroke="#192333" stroke-width="0.7"/>`;
+        gridSvg += `<text x="${padL - 10}" y="${py + 3}" fill="#7f93ad" font-size="9.5" font-family="monospace" text-anchor="end">${gy}m</text>`;
+      }
+
+      // Stope rectangle
+      const stX = toX(-halfStopeW), stY = toY(B.stopeH);
+      const stW = B.stopeW * scale, stH = B.stopeH * scale;
+
+      // Drill gallery rectangle (centered at base)
+      const galX = toX(-B.galW / 2), galY = toY(B.galH);
+      const galW = B.galW * scale, galH = B.galH * scale;
+
+      // Pivot point
+      const pivX = toX(0), pivY = toY(B.pivotY);
+
+      // Compute ray intersection with stope rectangle to highlight overflow segment
+      function rayStopeDist(angleRad) {
+        const dx = Math.cos(angleRad), dy = Math.sin(angleRad);
+        let tMin = Infinity;
+        if (dx > 1e-6) tMin = Math.min(tMin, halfStopeW / dx);
+        if (dx < -1e-6) tMin = Math.min(tMin, -halfStopeW / dx);
+        if (dy > 1e-6) tMin = Math.min(tMin, (B.stopeH - B.pivotY) / dy);
+        if (dy < -1e-6) tMin = Math.min(tMin, -B.pivotY / dy);
+        return tMin;
+      }
+
+      let holesSvg = "";
+      calcB.holes.forEach(h => {
+        const tBound = rayStopeDist(h.rad);
+        const stemLen = Math.min(h.len, h.T);
+        const insideLen = Math.min(h.len, tBound, B.maxLen);
+
+        const xStemPx = toX(stemLen * Math.cos(h.rad));
+        const yStemPx = toY(B.pivotY + stemLen * Math.sin(h.rad));
+        const xInPx = toX(insideLen * Math.cos(h.rad));
+        const yInPx = toY(B.pivotY + insideLen * Math.sin(h.rad));
+        const xTipPx = toX(h.xTip);
+        const yTipPx = toY(h.yTip);
+
+        const tip = `Pozo #${h.idx} (${h.delayLabel})\\nLong: ${fmt(h.len, 2)} m | Áng: ${fmt(h.angle, 1)}°\\nTaco: ${fmt(h.T, 2)} m | Lc: ${fmt(h.Lc, 2)} m\\nCarga: ${fmt(h.kg, 2)} kg\\nPunta: X=${fmt(h.xTip, 2)} m, Y=${fmt(h.yTip, 2)} m${h.exceedsMaxLen ? '\\n⚠ EXCEDE L_MAX' : ''}${h.outOfStope ? '\\n⚠ FUERA DE CASERÓN' : ''}`;
+
+        holesSvg += `<g class="svg-hole" data-tip="${tip}" style="cursor:pointer">`;
+        // Optional symmetric mirror reference (faint)
+        if (showMirror) {
+          const mxTip = toX(-h.xTip);
+          holesSvg += `<line x1="${pivX}" y1="${pivY}" x2="${mxTip}" y2="${yTipPx}" stroke="rgba(148,163,184,0.28)" stroke-width="1.5" stroke-dasharray="4,4"/>`;
+        }
+
+        // Charged column inside boundary
+        if (insideLen > stemLen) {
+          holesSvg += `<line x1="${xStemPx}" y1="${yStemPx}" x2="${xInPx}" y2="${yInPx}" stroke="#ef4444" stroke-width="3.4" stroke-linecap="round"/>`;
+        }
+        // Overflow segment (outside stope or > L_max)
+        if (h.len > insideLen + 0.02) {
+          holesSvg += `<line x1="${xInPx}" y1="${yInPx}" x2="${xTipPx}" y2="${yTipPx}" stroke="#fb7185" stroke-width="3.2" stroke-dasharray="5,3"/>`;
+        }
+        // Stemming segment (Taco)
+        holesSvg += `<line x1="${pivX}" y1="${pivY}" x2="${xStemPx}" y2="${yStemPx}" stroke="${h.stemTooBig ? '#dc2626' : '#f59e0b'}" stroke-width="3.6" stroke-linecap="round"/>`;
+
+        // Tip marker
+        const tipColor = (h.exceedsMaxLen || h.outOfStope) ? "#fb7185" : "#fca5a5";
+        holesSvg += `<circle cx="${xTipPx}" cy="${yTipPx}" r="4.2" fill="${tipColor}" stroke="#fff" stroke-width="1"/>`;
+
+        // Label at tip (Angle, Length, Delay)
+        const lblX = xTipPx + 8;
+        const lblY = yTipPx - 4;
+        holesSvg += `<rect x="${lblX - 2}" y="${lblY - 10}" width="128" height="14" rx="3" fill="rgba(9,13,19,0.82)"/>`;
+        holesSvg += `<text x="${lblX + 1}" y="${lblY}" fill="${(h.exceedsMaxLen || h.outOfStope) ? '#fda4af' : '#e2e8f0'}" font-size="8.6" font-family="monospace" font-weight="700">P${h.idx}: ${fmt(h.angle, 0)}°·${fmt(h.len, 1)}m·MS${h.idx}(${h.delayMs}ms)</text>`;
+        holesSvg += `</g>`;
+      });
+
+      return `
+        <svg viewBox="0 0 ${svgW} ${svgH}" xmlns="http://www.w3.org/2000/svg">
+          <rect width="${svgW}" height="${svgH}" fill="#090d13" rx="6"/>
+          <text x="${svgW / 2}" y="22" fill="#e6edf6" font-size="12" font-weight="800" text-anchor="middle">CORTE TRANSVERSAL ABANICO — CASERÓN ${fmt(B.stopeW, 1)}m × ${fmt(B.stopeH, 1)}m (GALERÍA ${fmt(B.galW, 1)}m × ${fmt(B.galH, 1)}m)</text>
+          ${gridSvg}
+
+          <!-- Caserón -->
+          <rect x="${stX}" y="${stY}" width="${stW}" height="${stH}" fill="rgba(6, 182, 212, 0.08)" stroke="#06b6d4" stroke-width="2.2" stroke-dasharray="8,4"/>
+          <text x="${stX + 8}" y="${stY + 16}" fill="#67e8f9" font-size="10" font-family="monospace" font-weight="700">CASERÓN (${fmt(B.stopeW, 1)}m × ${fmt(B.stopeH, 1)}m)</text>
+
+          <!-- Galería de perforación -->
+          <rect x="${galX}" y="${galY}" width="${galW}" height="${galH}" fill="#1a2433" stroke="#f59e0b" stroke-width="2"/>
+          <text x="${originX}" y="${originY - 8}" fill="#fbbf24" font-size="9.5" font-family="monospace" font-weight="700" text-anchor="middle">GALERÍA (${fmt(B.galW, 1)}×${fmt(B.galH, 1)}m)</text>
+
+          <!-- Tiros radiales -->
+          ${holesSvg}
+
+          <!-- Pivote perforadora -->
+          <circle cx="${pivX}" cy="${pivY}" r="6.5" fill="#06b6d4" stroke="#fff" stroke-width="2"/>
+          <text x="${pivX - 12}" y="${pivY + 4}" fill="#67e8f9" font-size="9" font-family="monospace" font-weight="800" text-anchor="end">Pivote (0, ${fmt(B.pivotY, 1)}m)</text>
+
+          <!-- Cotas -->
+          <text x="${originX}" y="${originY + 36}" fill="#93a4bc" font-size="9.5" font-family="monospace" text-anchor="middle">B_práctico = ${fmt(B.ringSpace, 2)} m | B_teórico (${B.burdenMethod}) = ${fmt(calcB.bTheo, 2)} m | ${calcB.nRings} anillos | Taco T = ${fmt(calcB.T, 2)} m</text>
+        </svg>
+      `;
+    }
+
+    /* ============================================================================
+       4. RENDERIZACIÓN DE INTERFAZ Y SINCRONIZACIÓN REACTIVA
+    ============================================================================ */
+    function syncInputsFromState() {
+      document.querySelectorAll("[data-bind]").forEach(el => {
+        const path = el.dataset.bind.split(".");
+        let val = state;
+        for (const k of path) val = val[k];
+        if (el.type === "checkbox") {
+          el.checked = Boolean(val);
+        } else {
+          if (document.activeElement !== el) {
+            el.value = val;
+          }
+        }
+      });
+      const numHolesEl = document.getElementById("b_numHoles");
+      if (numHolesEl && document.activeElement !== numHolesEl) {
+        numHolesEl.value = state.abanico.holes.length;
+      }
+      const contourGrid = document.getElementById("contourInputsGrid");
+      if (contourGrid) contourGrid.style.opacity = state.avance.contourReduced ? "1" : "0.45";
+    }
+
+    function renderAll() {
+      syncInputsFromState();
+      const calc = computeAll(state);
+      lastCalc = calc;
+
+      renderAuditBanner(calc.audit);
+      renderResumenTab(calc);
+      renderAvanceTab(calc);
+      renderAbanicoTab(calc);
+      renderPolvorinTab(calc);
+      renderReportTab(calc);
+      attachSvgTooltips();
+    }
+
+    function renderAuditBanner(audit) {
+      const banner = document.getElementById("auditBanner");
+      const badgeErr = document.getElementById("auditBadgeErr");
+      const badgeWarn = document.getElementById("auditBadgeWarn");
+      const summary = document.getElementById("auditSummaryText");
+      const list = document.getElementById("auditAlertsList");
+
+      const nErr = audit.errors.length;
+      const nWarn = audit.warnings.length;
+
+      banner.classList.remove("has-errors", "has-warnings");
+      if (nErr > 0) banner.classList.add("has-errors");
+      else if (nWarn > 0) banner.classList.add("has-warnings");
+
+      badgeErr.className = `badge ${nErr > 0 ? "badge-err" : "badge-ok"}`;
+      badgeErr.textContent = `${nErr} Crítico${nErr === 1 ? "" : "s"}`;
+      badgeWarn.className = `badge ${nWarn > 0 ? "badge-warn" : "badge-ok"}`;
+      badgeWarn.textContent = `${nWarn} Advertencia${nWarn === 1 ? "" : "s"}`;
+
+      if (nErr === 0 && nWarn === 0) {
+        summary.textContent = "Todos los controles técnicos y normativos cumplen satisfactoriamente.";
+        list.innerHTML = `<div class="alert-chip" style="background:var(--green-soft);border:1px solid rgba(16,185,129,0.4);color:#a7f3d0"><span class="alert-tag" style="background:var(--green);color:#06281e">OK</span><span>Diseño validado integralmente sin incoherencias detectadas.</span></div>`;
+      } else {
+        summary.textContent = nErr > 0
+          ? "Se detectaron errores críticos que requieren corrección ingenieril inmediata."
+          : "Sin errores críticos, pero existen advertencias técnicas a revisar.";
+        const active = [...audit.errors, ...audit.warnings];
+        list.innerHTML = active.map(a => `
+          <div class="alert-chip ${a.severity}">
+            <span class="alert-tag">${a.severity === "error" ? "CRÍTICO" : "AVISO"}</span>
+            <span>${a.msg}</span>
+          </div>
+        `).join("");
+      }
+    }
+
+    function renderResumenTab(calc) {
+      const { A, B, P, audit } = calc;
+      document.getElementById("resumenKpis").innerHTML = `
+        <div class="kpi-box ${A.cumpleAvance ? "ok" : "err"}">
+          <div class="kpi-label">Escenario A · Avance Efectivo</div>
+          <div class="kpi-value">${fmt(A.avanceEfectivo, 2)} m</div>
+          <div class="kpi-sub">Objetivo: ${fmt(state.avance.targetAdvance, 2)} m | ${fmt(A.vol, 1)} m³ (${fmt(A.ton, 1)} t)</div>
+        </div>
+        <div class="kpi-box cyan">
+          <div class="kpi-label">Escenario A · Factor Carga</div>
+          <div class="kpi-value">${fmt(A.fcVol, 2)} kg/m³</div>
+          <div class="kpi-sub">${fmt(A.totalKg, 1)} kg/disp · ${A.nTotalHoles} pozos · PPV ${fmt(A.ppv, 1)} mm/s</div>
+        </div>
+        <div class="kpi-box ${state.abanico.ringSpace <= B.bTheo ? "ok" : "err"}">
+          <div class="kpi-label">Escenario B · Caserón Total</div>
+          <div class="kpi-value">${fmt(B.stopeTon, 0)} t</div>
+          <div class="kpi-sub">${B.nRings} anillos · ${fmt(B.stopeVol, 0)} m³ · FC ${fmt(B.fcVol, 2)} kg/m³</div>
+        </div>
+        <div class="kpi-box ${P.balEmul < 0 ? "err" : (P.balEmul < state.polvorin.minStock ? "warn" : "ok")}">
+          <div class="kpi-label">Polvorín · Balance Emulsión</div>
+          <div class="kpi-value">${fmt(P.balEmul, 1)} kg</div>
+          <div class="kpi-sub">Compra sug: ${fmt(P.suggestedPurchaseEmul, 0)} kg · SNGM: ${fmt(P.sngmDistCurrent, 1)} m</div>
+        </div>
+        <div class="kpi-box ${audit.errors.length > 0 ? "err" : (audit.warnings.length > 0 ? "warn" : "ok")}">
+          <div class="kpi-label">Auditoría Global</div>
+          <div class="kpi-value">${audit.errors.length === 0 ? "APROBADO" : "OBSERVADO"}</div>
+          <div class="kpi-sub">${audit.errors.length} críticos · ${audit.warnings.length} advertencias</div>
+        </div>
+      `;
+
+      document.getElementById("summaryCompareBody").innerHTML = `
+        <tr><td>Sección / Área Neta</td><td class="num">${fmt(A.area, 2)} m²</td><td class="num">${fmt(B.netArea, 2)} m²</td><td class="num">${fmt(B.netArea, 2)} m²</td></tr>
+        <tr><td>Volumen de Roca</td><td class="num">${fmt(A.vol, 2)} m³</td><td class="num">${fmt(B.ringVol, 2)} m³</td><td class="num">${fmt(B.stopeVol, 1)} m³</td></tr>
+        <tr><td>Tonelaje Extraído</td><td class="num">${fmt(A.ton, 2)} t</td><td class="num">${fmt(B.ringTon, 2)} t</td><td class="num">${fmt(B.stopeTon, 1)} t</td></tr>
+        <tr><td>Metros Perforados</td><td class="num">${fmt(A.drilledMeters, 1)} m</td><td class="num">${fmt(B.sumLen, 1)} m</td><td class="num">${fmt(B.stopeMeters, 1)} m</td></tr>
+        <tr><td>Explosivo Total</td><td class="num">${fmt(A.totalKg, 2)} kg</td><td class="num">${fmt(B.ringKg, 2)} kg</td><td class="num">${fmt(B.stopeKg, 1)} kg</td></tr>
+        <tr><td>Factor de Carga (Vol.)</td><td class="num">${fmt(A.fcVol, 2)} kg/m³</td><td class="num">${fmt(B.fcVol, 2)} kg/m³</td><td class="num">${fmt(B.fcVol, 2)} kg/m³</td></tr>
+        <tr><td>Factor de Carga (Másico)</td><td class="num">${fmt(A.fcMass, 3)} kg/t</td><td class="num">${fmt(B.fcMass, 3)} kg/t</td><td class="num">${fmt(B.fcMass, 3)} kg/t</td></tr>
+        <tr><td>Equiv. Dinamita 60%</td><td class="num">${fmt(A.eqDin60, 2)} kg</td><td class="num">${fmt(B.eqDin60Ring, 2)} kg</td><td class="num">${fmt(B.eqDin60Stope, 1)} kg</td></tr>
+        <tr><td>Vibración PPV Estimada</td><td class="num">${fmt(A.ppv, 2)} mm/s</td><td class="num">${fmt(B.ppv, 2)} mm/s</td><td class="num">${fmt(B.ppv, 2)} mm/s</td></tr>
+      `;
+
+      document.getElementById("resumenPolvorinStrip").innerHTML =
+        `<strong>Polvorín Activo (${P.modeLabel}):</strong> Consumo proyectado = <strong>${fmt(P.projEmul, 1)} kg</strong> (${state.polvorin.blasts} disp.) | Balance = <strong>${fmt(P.balEmul, 1)} kg</strong> | Distancia SNGM Actual = <strong>${fmt(P.sngmDistCurrent, 2)} m</strong> (Cap. Máx 1.000 kg: <strong>${fmt(P.sngmDistMax, 2)} m</strong>).`;
+
+      const statusEl = document.getElementById("auditMatrixStatus");
+      statusEl.className = `badge ${audit.errors.length > 0 ? "badge-err" : (audit.warnings.length > 0 ? "badge-warn" : "badge-ok")}`;
+      statusEl.textContent = audit.errors.length > 0 ? `${audit.errors.length} Errores Críticos` : (audit.warnings.length > 0 ? `${audit.warnings.length} Advertencias` : "100% Conforme");
+
+      document.getElementById("auditTableBody").innerHTML = audit.rules.map(r => `
+        <tr>
+          <td class="num" style="text-align:left;font-weight:700">${r.id}</td>
+          <td>${r.module}</td>
+          <td style="font-weight:600">${r.rule}</td>
+          <td class="num" style="text-align:left">${r.value}</td>
+          <td class="num" style="text-align:left;color:var(--text-muted)">${r.limit}</td>
+          <td><span class="badge ${r.severity === "error" ? "badge-err" : r.severity === "warning" ? "badge-warn" : "badge-ok"}">${r.severity === "error" ? "CRÍTICO" : r.severity === "warning" ? "AVISO" : "OK"}</span></td>
+          <td style="font-size:0.76rem;color:var(--text-muted)">${r.msg}</td>
+        </tr>
+      `).join("");
+    }
+
+    function renderAvanceTab(calc) {
+      const A = calc.A;
+      const stA = state.avance;
+      document.getElementById("a_totalPozosDisplay").value = `${A.nCharged} + ${stA.nRelief} = ${A.nTotalHoles}`;
+
+      document.getElementById("avanceKpis").innerHTML = `
+        <div class="kpi-box ${A.cumpleAvance ? "ok" : "err"}">
+          <div class="kpi-label">Avance Efectivo</div>
+          <div class="kpi-value">${fmt(A.avanceEfectivo, 2)} m</div>
+          <div class="kpi-sub">${A.cumpleAvance ? "✓ Cumple" : "✗ Bajo objetivo"} (${fmt(stA.targetAdvance, 2)} m)</div>
+        </div>
+        <div class="kpi-box cyan">
+          <div class="kpi-label">Área / Volumen / Tonelaje</div>
+          <div class="kpi-value">${fmt(A.vol, 2)} m³</div>
+          <div class="kpi-sub">Área ${fmt(A.area, 2)} m² · ${fmt(A.ton, 1)} t</div>
+        </div>
+        <div class="kpi-box">
+          <div class="kpi-label">Explosivo Total / Disparo</div>
+          <div class="kpi-value">${fmt(A.totalKg, 2)} kg</div>
+          <div class="kpi-sub">Equiv. Din60%: ${fmt(A.eqDin60, 2)} kg</div>
+        </div>
+        <div class="kpi-box ${(A.fcVol < 0.2 || A.fcVol > 4.5) ? "err" : "ok"}">
+          <div class="kpi-label">Factor de Carga</div>
+          <div class="kpi-value">${fmt(A.fcVol, 2)} kg/m³</div>
+          <div class="kpi-sub">${fmt(A.fcMass, 3)} kg/t · ${fmt(A.drilledMeters, 1)} m perf.</div>
+        </div>
+        <div class="kpi-box ${A.ppv > stA.vibLimit ? "err" : "ok"}">
+          <div class="kpi-label">Vibración PPV (Devine)</div>
+          <div class="kpi-value">${fmt(A.ppv, 2)} mm/s</div>
+          <div class="kpi-sub">Límite: ${fmt(stA.vibLimit, 0)} mm/s · Q_máx: ${fmt(A.qMaxDelay, 2)} kg</div>
+        </div>
+      `;
+
+      document.getElementById("avanceZonesBody").innerHTML = `
+        <tr><td>Cuele Sec. 1 (B1 = 1.5·D_eq)</td><td class="num">${fmt(A.B1, 3)}</td><td class="num">${fmt(A.A1, 3)}</td><td class="num">${fmt(A.kgPerHoleProd, 2)} kg</td></tr>
+        <tr><td>Cuele Sec. 2 (Holmberg)</td><td class="num">${fmt(A.B2, 3)}</td><td class="num">${fmt(A.A2, 3)}</td><td class="num">${fmt(A.kgPerHoleProd, 2)} kg</td></tr>
+        <tr><td>Cuele Sec. 3 (Holmberg)</td><td class="num">${fmt(A.B3, 3)}</td><td class="num">${fmt(A.A3, 3)}</td><td class="num">${fmt(A.kgPerHoleProd, 2)} kg</td></tr>
+        <tr><td>Cuele Sec. 4 (Holmberg)</td><td class="num">${fmt(A.B4, 3)}</td><td class="num">${fmt(A.A4, 3)}</td><td class="num">${fmt(A.kgPerHoleProd, 2)} kg</td></tr>
+        <tr><td>Auxiliares / Destroza (E=1.1·B)</td><td class="num">${fmt(A.bDestroza, 2)}</td><td class="num">${fmt(A.eDestroza, 2)}</td><td class="num">${fmt(A.kgPerHoleProd, 2)} kg</td></tr>
+        <tr><td>Zapateras</td><td class="num">${fmt(A.bZap, 2)}</td><td class="num">${fmt(A.eZap, 2)}</td><td class="num">${fmt(A.kgPerHoleProd, 2)} kg</td></tr>
+        <tr><td>Contorno (Coronas y Cajas · E=0.8·B)</td><td class="num">${fmt(A.bContorno, 2)}</td><td class="num">${fmt(A.eContorno, 2)}</td><td class="num">${fmt(A.kgPerHoleContorno, 2)} kg</td></tr>
+      `;
+
+      document.getElementById("avanceFormulaNote").innerHTML =
+        `Error Holmberg: <strong>Ep = ${stA.alpha}×${stA.H} + ${stA.beta} = ${fmt(A.Ep, 3)} m</strong> | D_eq (${stA.nRelief} tiros Ø${stA.diamRelief}mm) = <strong>${fmt(A.dEqMm, 1)} mm</strong><br>` +
+        `Taco: <strong>T = ${stA.stemFactor}×(${stA.diamProd}/1000) = ${fmt(A.T, 2)} m</strong> | Lc = <strong>${fmt(A.Lc, 2)} m</strong> | Cartuchos prod: <strong>${A.cartPerHoleProd} unid/pozo</strong>`;
+
+      document.getElementById("avanceSeqBody").innerHTML = A.seq.map(s => `
+        <tr>
+          <td style="font-weight:600">${s.zone}</td>
+          <td class="num">${s.n}</td>
+          <td class="num">${s.step} ms</td>
+          <td class="num">${s.n > 0 ? `${s.start} – ${s.end}` : "—"}</td>
+          <td class="num">${fmt(s.qDelay, 2)}</td>
+        </tr>
+      `).join("");
+
+      document.getElementById("avanceVibBox").innerHTML =
+        `Regla Retardos: Rainura (${stA.H > 3 ? "H > 3m → 100 ms" : "H ≤ 3m → 50 ms"}) | Resto = ROUND(18 × ${fmt(A.avanceEfectivo, 2)}) = <strong>${A.restStep} ms</strong><br>` +
+        `Devine: PPV = ${stA.vibK} × (${stA.vibDist} / √${fmt(A.qMaxDelay, 2)})^(-${stA.vibBeta}) = <strong>${fmt(A.ppv, 2)} mm/s</strong> (SD = ${fmt(A.sd, 2)} m/kg½)`;
+
+      const showDelays = document.getElementById("chkShowDelaysA").checked;
+      document.getElementById("avanceDiagramContainer").innerHTML = renderAvanceSVG(state, A, showDelays);
+    }
+
+    function renderAbanicoTab(calc) {
+      const B = calc.B;
+      const stB = state.abanico;
+
+      document.getElementById("abanicoKpis").innerHTML = `
+        <div class="kpi-box ${stB.ringSpace <= B.bTheo ? "ok" : "err"}">
+          <div class="kpi-label">Burden Teórico (${stB.burdenMethod === "sudafricano" ? "Sudafricano" : "Langefors"})</div>
+          <div class="kpi-value">${fmt(B.bTheo, 2)} m</div>
+          <div class="kpi-sub">Práctico: ${fmt(stB.ringSpace, 2)} m · E_teó: ${fmt(B.eTheo, 2)} m</div>
+        </div>
+        <div class="kpi-box cyan">
+          <div class="kpi-label">Anillos en Caserón</div>
+          <div class="kpi-value">${B.nRings} anillos</div>
+          <div class="kpi-sub">${fmt(B.stopeMeters, 1)} m perf. total (${fmt(B.sumLen, 1)} m/anillo)</div>
+        </div>
+        <div class="kpi-box">
+          <div class="kpi-label">Explosivo por Anillo / Total</div>
+          <div class="kpi-value">${fmt(B.ringKg, 1)} kg</div>
+          <div class="kpi-sub">Total caserón: ${fmt(B.stopeKg, 0)} kg</div>
+        </div>
+        <div class="kpi-box ${(B.fcVol < 0.2 || B.fcVol > 4.5) ? "err" : "ok"}">
+          <div class="kpi-label">Factor de Carga</div>
+          <div class="kpi-value">${fmt(B.fcVol, 2)} kg/m³</div>
+          <div class="kpi-sub">${fmt(B.fcMass, 3)} kg/t · Vol/anillo: ${fmt(B.ringVol, 1)} m³</div>
+        </div>
+        <div class="kpi-box ${B.ppv > stB.vibLimit ? "err" : "ok"}">
+          <div class="kpi-label">Vibración PPV (Devine)</div>
+          <div class="kpi-value">${fmt(B.ppv, 2)} mm/s</div>
+          <div class="kpi-sub">Límite: ${fmt(stB.vibLimit, 0)} mm/s · Q_máx: ${fmt(B.maxHoleKg, 1)} kg</div>
+        </div>
+      `;
+
+      // Render dynamic fan holes table (preserve focus if editing inside table)
+      const tbody = document.getElementById("fanHolesBody");
+      const activeId = document.activeElement ? document.activeElement.id : null;
+      const needsRebuild = tbody.children.length !== B.holes.length;
+
+      if (needsRebuild) {
+        tbody.innerHTML = B.holes.map((h, i) => `
+          <tr>
+            <td style="font-weight:700">P${h.idx}</td>
+            <td class="num"><input type="number" step="0.5" min="1" class="table-input" id="fh_len_${i}" data-fh-idx="${i}" data-fh-field="len" value="${h.len}" /></td>
+            <td class="num"><input type="number" step="1" min="1" max="179" class="table-input" id="fh_ang_${i}" data-fh-idx="${i}" data-fh-field="angle" value="${h.angle}" /></td>
+            <td class="num" id="fh_lc_${i}">${fmt(h.Lc, 2)}</td>
+            <td class="num" id="fh_kg_${i}">${fmt(h.kg, 2)}</td>
+            <td class="num" id="fh_ms_${i}" style="font-size:0.74rem;color:var(--cyan)">${h.delayLabel}</td>
+            <td id="fh_st_${i}"></td>
+          </tr>
+        `).join("");
+        tbody.querySelectorAll("input[data-fh-idx]").forEach(inp => {
+          inp.addEventListener("input", () => {
+            const idx = Number(inp.dataset.fhIdx);
+            const field = inp.dataset.fhField;
+            const val = parseFloat(inp.value);
+            if (!Number.isNaN(val)) {
+              state.abanico.holes[idx][field] = val;
+              renderAll();
+            }
+          });
+        });
+      }
+
+      B.holes.forEach((h, i) => {
+        const lenInp = document.getElementById(`fh_len_${i}`);
+        const angInp = document.getElementById(`fh_ang_${i}`);
+        if (lenInp && activeId !== lenInp.id) lenInp.value = h.len;
+        if (angInp && activeId !== angInp.id) angInp.value = h.angle;
+        if (lenInp) lenInp.classList.toggle("input-error", h.exceedsMaxLen);
+        document.getElementById(`fh_lc_${i}`).textContent = fmt(h.Lc, 2);
+        document.getElementById(`fh_kg_${i}`).textContent = fmt(h.kg, 2);
+        document.getElementById(`fh_ms_${i}`).textContent = h.delayLabel;
+        const stCell = document.getElementById(`fh_st_${i}`);
+        if (h.exceedsMaxLen) stCell.innerHTML = `<span class="badge badge-err">&gt;L_máx</span>`;
+        else if (h.outOfStope) stCell.innerHTML = `<span class="badge badge-warn">Fuera</span>`;
+        else stCell.innerHTML = `<span class="badge badge-ok">OK</span>`;
+      });
+
+      document.getElementById("abanicoSummaryBody").innerHTML = `
+        <tr><td>Metros Perforados</td><td class="num">${fmt(B.sumLen, 2)}</td><td class="num">${fmt(B.stopeMeters, 1)}</td><td>m (L_prom = ${fmt(B.avgLen, 2)} m)</td></tr>
+        <tr><td>Volumen de Roca (Neto)</td><td class="num">${fmt(B.ringVol, 2)}</td><td class="num">${fmt(B.stopeVol, 1)}</td><td>m³ (Área neta ${fmt(B.netArea, 1)} m²)</td></tr>
+        <tr><td>Tonelaje Extraído</td><td class="num">${fmt(B.ringTon, 2)}</td><td class="num">${fmt(B.stopeTon, 1)}</td><td>t (ρ = ${fmt(state.rock.density, 2)} t/m³)</td></tr>
+        <tr><td>Explosivo Total</td><td class="num">${fmt(B.ringKg, 2)}</td><td class="num">${fmt(B.stopeKg, 1)}</td><td>kg (${stB.chargeMode === "coupled" ? `${fmt(B.qLinearCoupled, 2)} kg/m` : "encartuchado"})</td></tr>
+        <tr><td>Equivalente Dinamita 60%</td><td class="num">${fmt(B.eqDin60Ring, 2)}</td><td class="num">${fmt(B.eqDin60Stope, 1)}</td><td>kg Din. 60%</td></tr>
+        <tr><td>Factor de Carga</td><td class="num">${fmt(B.fcVol, 2)} kg/m³</td><td class="num">${fmt(B.fcMass, 3)} kg/t</td><td>Rango típico: 0.20–4.50 kg/m³</td></tr>
+        <tr><td>Burden / Espac. Sudafricano</td><td class="num">B = ${fmt(B.bSud, 2)} m</td><td class="num">E = ${fmt(B.eSud, 2)} m</td><td>K = ${stB.kSud} g/m³, E = 1.3·B</td></tr>
+        <tr><td>Burden / Espac. Langefors</td><td class="num">B = ${fmt(B.bLang, 2)} m</td><td class="num">E = ${fmt(B.eLang, 2)} m</td><td>c = ${stB.cLang}, E = 1.25·B</td></tr>
+      `;
+
+      document.getElementById("abanicoFormulaBox").innerHTML =
+        `Taco: <strong>T = ${stB.stemFactor}×(${stB.diam}/1000) = ${fmt(B.T, 2)} m</strong> | Anillos: <strong>FLOOR(${stB.stopeL}/${stB.ringSpace}) = ${B.nRings}</strong><br>` +
+        `Devine: PPV = ${stB.vibK} × (${stB.vibDist} / √${fmt(B.maxHoleKg, 2)})^(-${stB.vibBeta}) = <strong>${fmt(B.ppv, 2)} mm/s</strong> (1 pozo por retardo MS cada 25 ms)`;
+
+      const showMirror = document.getElementById("chkMirrorFan").checked;
+      document.getElementById("abanicoDiagramContainer").innerHTML = renderAbanicoSVG(state, B, showMirror);
+    }
+
+    function renderPolvorinTab(calc) {
+      const P = calc.P;
+      const stP = state.polvorin;
+
+      document.getElementById("polvorinKpis").innerHTML = `
+        <div class="kpi-box cyan">
+          <div class="kpi-label">Consumo Proyectado (${stP.blasts} disp.)</div>
+          <div class="kpi-value">${fmt(P.projEmul, 1)} kg</div>
+          <div class="kpi-sub">${fmt(P.kgPerBlast, 1)} kg/disp · ${fmt(P.dailyConsEmul, 1)} kg/día</div>
+        </div>
+        <div class="kpi-box ${P.balEmul < 0 ? "err" : (P.balEmul < stP.minStock ? "warn" : "ok")}">
+          <div class="kpi-label">Balance Final Emulsión</div>
+          <div class="kpi-value">${fmt(P.balEmul, 1)} kg</div>
+          <div class="kpi-sub">Stock mín: ${fmt(stP.minStock, 0)} kg · ROP: ${fmt(P.ropEmul, 1)} kg</div>
+        </div>
+        <div class="kpi-box ${P.purchaseExceedsCap ? "err" : (P.suggestedPurchaseEmul > 0 ? "warn" : "ok")}">
+          <div class="kpi-label">Orden Compra Sugerida</div>
+          <div class="kpi-value">${fmt(P.suggestedPurchaseEmul, 0)} kg</div>
+          <div class="kpi-sub">Tope cap. autorizada: ${fmt(stP.maxCap, 0)} kg</div>
+        </div>
+        <div class="kpi-box">
+          <div class="kpi-label">Autonomía Actual</div>
+          <div class="kpi-value">${Number.isFinite(P.autonomyDays) ? fmt(P.autonomyDays, 1) + " días" : "∞"}</div>
+          <div class="kpi-sub">Tiempo reposición: ${stP.leadTime} días</div>
+        </div>
+        <div class="kpi-box ok">
+          <div class="kpi-label">Dist. Seguridad SNGM</div>
+          <div class="kpi-value">${fmt(P.sngmDistCurrent, 2)} m</div>
+          <div class="kpi-sub">A Cap. Máx (${stP.maxCap} kg): ${fmt(P.sngmDistMax, 2)} m</div>
+        </div>
+      `;
+
+      const statusBadge = document.getElementById("polvorinStatusBadge");
+      if (P.balEmul < 0 || P.balDet < 0 || P.balCord < 0 || P.purchaseExceedsCap) {
+        statusBadge.className = "badge badge-err";
+        statusBadge.textContent = "QUIEBRE / EXCESO CAPACIDAD";
+      } else if (P.needsReplenish) {
+        statusBadge.className = "badge badge-warn";
+        statusBadge.textContent = "REABASTECIMIENTO REQUERIDO";
+      } else {
+        statusBadge.className = "badge badge-ok";
+        statusBadge.textContent = "STOCK SALUDABLE";
+      }
+
+      document.getElementById("polvorinBalanceBody").innerHTML = `
+        <tr>
+          <td style="font-weight:700">Emulsión Explosiva (kg)</td>
+          <td class="num">${fmt(stP.stockEmul, 1)}</td>
+          <td class="num">${fmt(P.projEmul, 1)}</td>
+          <td class="num" style="font-weight:800;color:${P.balEmul < 0 ? "var(--red)" : (P.balEmul < stP.minStock ? "var(--yellow)" : "var(--green)")}">${fmt(P.balEmul, 1)}</td>
+          <td class="num" style="font-weight:800;color:var(--accent)">${fmt(P.suggestedPurchaseEmul, 1)}</td>
+          <td><span class="badge ${P.balEmul < 0 ? "badge-err" : (P.balEmul < stP.minStock ? "badge-warn" : "badge-ok")}">${P.balEmul < 0 ? "QUIEBRE" : (P.balEmul < stP.minStock ? "BAJO MÍN" : "OK")}</span></td>
+        </tr>
+        <tr>
+          <td style="font-weight:700">Detonadores No Eléctricos (unid)</td>
+          <td class="num">${fmtInt(stP.stockDet)}</td>
+          <td class="num">${fmtInt(P.projDet)}</td>
+          <td class="num" style="font-weight:800;color:${P.balDet < 0 ? "var(--red)" : "var(--green)"}">${fmtInt(P.balDet)}</td>
+          <td class="num" style="font-weight:800;color:var(--accent)">${fmtInt(P.suggestedDet)}</td>
+          <td><span class="badge ${P.balDet < 0 ? "badge-err" : "badge-ok"}">${P.balDet < 0 ? "QUIEBRE" : "OK"}</span></td>
+        </tr>
+        <tr>
+          <td style="font-weight:700">Cordón Detonante (m)</td>
+          <td class="num">${fmt(stP.stockCord, 0)}</td>
+          <td class="num">${fmt(P.projCord, 0)}</td>
+          <td class="num" style="font-weight:800;color:${P.balCord < 0 ? "var(--red)" : "var(--green)"}">${fmt(P.balCord, 0)}</td>
+          <td class="num" style="font-weight:800;color:var(--accent)">${fmt(P.suggestedCord, 0)}</td>
+          <td><span class="badge ${P.balCord < 0 ? "badge-err" : "badge-ok"}">${P.balCord < 0 ? "QUIEBRE" : "OK"}</span></td>
+        </tr>
+      `;
+
+      const postStock = stP.stockEmul + P.suggestedPurchaseEmul;
+      const pctCap = stP.maxCap > 0 ? Math.min(100, (postStock / stP.maxCap) * 100) : 100;
+      document.getElementById("capMeterText").textContent = `Actual: ${fmt(stP.stockEmul, 0)} kg + Compra: ${fmt(P.suggestedPurchaseEmul, 0)} kg = ${fmt(postStock, 0)} / ${fmt(stP.maxCap, 0)} kg (${fmt(pctCap, 1)}%)`;
+      const fill = document.getElementById("capMeterFill");
+      fill.style.width = `${pctCap}%`;
+      fill.style.background = P.purchaseExceedsCap ? "var(--red)" : (pctCap > 85 ? "var(--yellow)" : "var(--green)");
+
+      let advice = "";
+      if (P.purchaseExceedsCap) {
+        advice = `<span style="color:#fca5a5;font-weight:700">⚠ Alerta de Capacidad:</span> Se requieren <strong>${fmt(P.requiredPurchaseEmul, 0)} kg</strong> para cubrir la planificación + stock mínimo, pero solo caben <strong>${fmt(P.maxSingleOrderCap, 0)} kg</strong> sin violar el límite de ${fmt(stP.maxCap, 0)} kg. Programar entregas parciales escalonadas.`;
+      } else if (P.suggestedPurchaseEmul > 0) {
+        advice = `Emitir Orden de Compra por <strong>${fmt(P.suggestedPurchaseEmul, 0)} kg</strong> de emulsión (con ${stP.leadTime} días de anticipación). No excede capacidad máxima autorizada (${fmt(stP.maxCap, 0)} kg).`;
+      } else {
+        advice = `No se requiere compra inmediata de emulsión para el periodo de ${stP.periodDays} días. Punto de reorden (ROP): <strong>${fmt(P.ropEmul, 1)} kg</strong>.`;
+      }
+      document.getElementById("purchaseAdviceBox").innerHTML = advice;
+
+      document.getElementById("sngmBox").innerHTML =
+        `Fórmula SNGM: <strong>D = 10 × (W_din60)<sup>1/3</sup></strong><br>` +
+        `• Stock Actual (${fmt(stP.stockEmul, 0)} kg → ${fmt(P.wDin60Current, 1)} kg Din60%): <strong style="color:var(--accent)">D = ${fmt(P.sngmDistCurrent, 2)} m</strong><br>` +
+        `• Cap. Máxima (${fmt(stP.maxCap, 0)} kg → ${fmt(P.wDin60Max, 1)} kg Din60%): <strong style="color:var(--cyan)">D = ${fmt(P.sngmDistMax, 2)} m</strong>`;
+
+      document.getElementById("polvorinCompareBody").innerHTML = P.compareModes.map(m => {
+        const isActive = stP.calcMode === m.key;
+        return `
+          <tr style="${isActive ? "background:rgba(245,158,11,0.10)" : ""}">
+            <td style="font-weight:${isActive ? 800 : 600}">${isActive ? "▶ " : ""}${m.label}</td>
+            <td class="num">${fmt(m.kgBlast, 2)}</td>
+            <td class="num">${fmt(m.tot, 1)}</td>
+            <td class="num" style="color:${m.bal < 0 ? "var(--red)" : (m.bal < stP.minStock ? "var(--yellow)" : "var(--green)")};font-weight:700">${fmt(m.bal, 1)}</td>
+            <td class="num">${Number.isFinite(m.auto) ? fmt(m.auto, 1) : "∞"}</td>
+            <td><span class="badge ${m.bal < 0 ? "badge-err" : (m.bal < stP.minStock ? "badge-warn" : "badge-ok")}">${m.bal < 0 ? "Déficit Crítico" : (m.bal < stP.minStock ? "Reabastecer" : "Cubierto")}</span></td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function renderReportTab(calc) {
+      const { A, B, P, audit } = calc;
+      const nowStr = new Date().toLocaleString("es-CL", { dateStyle: "long", timeStyle: "short" });
+      const svgA = renderAvanceSVG(state, A, true);
+      const svgB = renderAbanicoSVG(state, B, false);
+
+      document.getElementById("reportSheet").innerHTML = `
+        <div class="report-header">
+          <div>
+            <div style="font-size:0.74rem;text-transform:uppercase;letter-spacing:0.08em;color:var(--accent);font-weight:800">Informe Técnico de Ingeniería de Tronadura</div>
+            <h2 style="font-size:1.4rem;margin:3px 0">GeoBlast Subterráneo — Diseño y Gestión de Perforación y Tronadura</h2>
+            <div style="font-size:0.8rem;color:var(--text-muted)">Macizo Rocoso: <strong>${state.rock.name}</strong> (ρ=${fmt(state.rock.density, 2)} t/m³, UCS=${state.rock.ucs} MPa, σt=${state.rock.tensile} MPa) | Explosivo: <strong>${state.explosive.name}</strong> (${state.explosive.initiation})</div>
+          </div>
+          <div style="text-align:right;font-family:var(--font-mono);font-size:0.78rem;color:var(--text-muted)">
+            <div>Fecha: ${nowStr}</div>
+            <div style="margin-top:4px"><span class="badge ${audit.errors.length > 0 ? "badge-err" : (audit.warnings.length > 0 ? "badge-warn" : "badge-ok")}">AUDITORÍA: ${audit.errors.length} CRÍTICOS · ${audit.warnings.length} AVISOS</span></div>
+          </div>
+        </div>
+
+        <div class="report-section">
+          <h3>1. Resumen Escenario A — Avance de Galería (${fmt(state.avance.width, 1)} m × ${fmt(state.avance.height, 1)} m)</h3>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>Parámetro</th><th class="num">Valor</th><th>Parámetro</th><th class="num">Valor</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>Longitud Barra / Eficiencia</td><td class="num">${fmt(state.avance.H, 2)} m / ${state.avance.efficiency}%</td><td>Área Bóveda Baúl</td><td class="num">${fmt(A.area, 2)} m²</td></tr>
+                <tr><td>Avance Efectivo (Obj. ${fmt(state.avance.targetAdvance, 2)} m)</td><td class="num">${fmt(A.avanceEfectivo, 2)} m (${A.cumpleAvance ? "CUMPLE" : "NO CUMPLE"})</td><td>Volumen / Tonelaje por Disparo</td><td class="num">${fmt(A.vol, 2)} m³ / ${fmt(A.ton, 1)} t</td></tr>
+                <tr><td>Error Perforación Holmberg (Ep)</td><td class="num">${fmt(A.Ep, 3)} m</td><td>Total Pozos / Metros Perf.</td><td class="num">${A.nTotalHoles} pozos / ${fmt(A.drilledMeters, 1)} m</td></tr>
+                <tr><td>Taco (T) / Largo Cargado (Lc)</td><td class="num">${fmt(A.T, 2)} m / ${fmt(A.Lc, 2)} m</td><td>Explosivo Total / Equiv. Din 60%</td><td class="num">${fmt(A.totalKg, 2)} kg / ${fmt(A.eqDin60, 2)} kg</td></tr>
+                <tr><td>Factor de Carga (Vol / Másico)</td><td class="num">${fmt(A.fcVol, 2)} kg/m³ · ${fmt(A.fcMass, 3)} kg/t</td><td>Retardos (Rainura / Resto)</td><td class="num">${A.rainuraStep} ms / ${A.restStep} ms</td></tr>
+                <tr><td>Vibración Devine PPV (D=${state.avance.vibDist} m)</td><td class="num">${fmt(A.ppv, 2)} mm/s (Lím. ${state.avance.vibLimit})</td><td>Contorno (Coronas y Cajas)</td><td class="num">${state.avance.contourReduced ? `Desacoplada (${fmt(A.kgPerHoleContorno, 2)} kg/pozo)` : "Estándar"}</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="report-section">
+          <h3>2. Resumen Escenario B — Abanico de Producción Sublevel Stoping</h3>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>Parámetro</th><th class="num">Por Anillo</th><th class="num">Total Caserón (${B.nRings} anillos)</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>Geometría Caserón / Galería</td><td class="num" colspan="2">${state.abanico.stopeW}×${state.abanico.stopeH}×${state.abanico.stopeL} m | Galería ${state.abanico.galW}×${state.abanico.galH} m</td></tr>
+                <tr><td>Burden Práctico vs Teórico (${state.abanico.burdenMethod})</td><td class="num">B_p = ${fmt(state.abanico.ringSpace, 2)} m</td><td class="num">B_t = ${fmt(B.bTheo, 2)} m | E_t = ${fmt(B.eTheo, 2)} m</td></tr>
+                <tr><td>Metros Perforados (${B.nHoles} pozos/anillo)</td><td class="num">${fmt(B.sumLen, 2)} m</td><td class="num">${fmt(B.stopeMeters, 1)} m</td></tr>
+                <tr><td>Volumen Neto / Tonelaje</td><td class="num">${fmt(B.ringVol, 1)} m³ / ${fmt(B.ringTon, 1)} t</td><td class="num">${fmt(B.stopeVol, 1)} m³ / ${fmt(B.stopeTon, 1)} t</td></tr>
+                <tr><td>Explosivo Total / Equiv. Din 60%</td><td class="num">${fmt(B.ringKg, 2)} kg (${fmt(B.eqDin60Ring, 1)} Din60)</td><td class="num">${fmt(B.stopeKg, 1)} kg (${fmt(B.eqDin60Stope, 1)} Din60)</td></tr>
+                <tr><td>Factor de Carga / PPV Estimado</td><td class="num">${fmt(B.fcVol, 2)} kg/m³ (${fmt(B.fcMass, 3)} kg/t)</td><td class="num">PPV = ${fmt(B.ppv, 2)} mm/s (Lím. ${state.abanico.vibLimit})</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="report-section">
+          <h3>3. Planos 2D de Perforación y Tronadura</h3>
+          <div class="report-diagrams">
+            <div class="diagram-box">${svgA}</div>
+            <div class="diagram-box">${svgB}</div>
+          </div>
+        </div>
+
+        <div class="report-section">
+          <h3>4. Gestión de Polvorín, Inventario y Seguridad SNGM</h3>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>Concepto</th><th class="num">Stock Actual</th><th class="num">Consumo Proy.</th><th class="num">Balance Final</th><th class="num">Compra Sugerida</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>Emulsión (${P.modeLabel})</td><td class="num">${fmt(state.polvorin.stockEmul, 1)} kg</td><td class="num">${fmt(P.projEmul, 1)} kg</td><td class="num">${fmt(P.balEmul, 1)} kg</td><td class="num">${fmt(P.suggestedPurchaseEmul, 1)} kg</td></tr>
+                <tr><td>Detonadores No Eléctricos</td><td class="num">${fmtInt(state.polvorin.stockDet)} unid</td><td class="num">${fmtInt(P.projDet)} unid</td><td class="num">${fmtInt(P.balDet)} unid</td><td class="num">${fmtInt(P.suggestedDet)} unid</td></tr>
+                <tr><td>Cordón Detonante</td><td class="num">${fmt(state.polvorin.stockCord, 0)} m</td><td class="num">${fmt(P.projCord, 0)} m</td><td class="num">${fmt(P.balCord, 0)} m</td><td class="num">${fmt(P.suggestedCord, 0)} m</td></tr>
+                <tr><td colspan="3"><strong>Distancia Mínima de Seguridad SNGM: D = 10 × (W_din60)^(1/3)</strong></td><td class="num">Actual: <strong>${fmt(P.sngmDistCurrent, 2)} m</strong></td><td class="num">Cap. Máx: <strong>${fmt(P.sngmDistMax, 2)} m</strong></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="report-section">
+          <h3>5. Resultado de Auditoría Automática de Ingeniería</h3>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Regla</th><th>Módulo</th><th>Resultado</th><th>Estado</th><th>Observación</th></tr></thead>
+              <tbody>
+                ${audit.rules.map(r => `
+                  <tr>
+                    <td>${r.rule}</td>
+                    <td>${r.module}</td>
+                    <td class="num" style="text-align:left">${r.value}</td>
+                    <td><span class="badge ${r.severity === "error" ? "badge-err" : r.severity === "warning" ? "badge-warn" : "badge-ok"}">${r.severity === "error" ? "CRÍTICO" : r.severity === "warning" ? "AVISO" : "OK"}</span></td>
+                    <td style="font-size:0.75rem">${r.msg}</td>
+                  </tr>
+                `).join("")}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    function attachSvgTooltips() {
+      const tipEl = document.getElementById("svgTooltip");
+      document.querySelectorAll(".svg-hole").forEach(el => {
+        el.addEventListener("mouseenter", () => {
+          const text = (el.getAttribute("data-tip") || "").replace(/\\n/g, "\n");
+          tipEl.innerText = text;
+          tipEl.style.display = "block";
+        });
+        el.addEventListener("mousemove", (e) => {
+          tipEl.style.left = Math.min(window.innerWidth - 270, e.clientX + 14) + "px";
+          tipEl.style.top = Math.min(window.innerHeight - 130, e.clientY + 14) + "px";
+        });
+        el.addEventListener("mouseleave", () => {
+          tipEl.style.display = "none";
+        });
+      });
+    }
+
+    /* ============================================================================
+       5. IMPORTACIÓN Y EXPORTACIÓN EXCEL (.xlsx) CON FÓRMULAS REALES DE EXCEL
+    ============================================================================ */
+    function setCell(ws, ref, val, opts = {}) {
+      const cell = { v: val, t: typeof val === "number" ? "n" : "s" };
+      if (opts.f) {
+        cell.f = opts.f;
+        cell.t = opts.t || (typeof val === "number" ? "n" : "s");
+      }
+      if (opts.z) cell.z = opts.z;
+      ws[ref] = cell;
+    }
+
+    function updateRange(ws, maxColIdx, maxRow) {
+      ws["!ref"] = XLSX.utils.encode_range({ s: { c: 0, r: 0 }, e: { c: maxColIdx, r: maxRow - 1 } });
+    }
+
+    function exportToExcel() {
+      if (typeof XLSX === "undefined") {
+        showToast("Error: No se pudo cargar la librería SheetJS desde el CDN.");
+        return;
+      }
+      const calc = computeAll(state);
+      const { A, B, P } = calc;
+      const stA = state.avance, stB = state.abanico, stP = state.polvorin;
+      const wb = XLSX.utils.book_new();
+
+      // ---------------- HOJA 2: Escenario_A_Avance (Inputs en B5:B25 + extras B26:B33) ----------------
+      const wsA = {};
+      setCell(wsA, "A1", "GEOBLAST SUBTERRÁNEO — ESCENARIO A: AVANCE DE GALERÍA");
+      setCell(wsA, "A2", `Roca: ${state.rock.name} | Explosivo: ${state.explosive.name} (${state.explosive.initiation})`);
+      setCell(wsA, "A4", "Parámetro de Entrada"); setCell(wsA, "B4", "Valor"); setCell(wsA, "C4", "Unidad");
+      setCell(wsA, "D4", "Resultado Calculado"); setCell(wsA, "E4", "Valor (Fórmula)"); setCell(wsA, "F4", "Unidad");
+
+      const inputsA = [
+        [5, "Densidad de roca", state.rock.density, "t/m³"],
+        [6, "UCS roca", state.rock.ucs, "MPa"],
+        [7, "Resistencia a tracción", state.rock.tensile, "MPa"],
+        [8, "Largo cartucho", state.explosive.cartridgeLen, "m"],
+        [9, "Masa cartucho", state.explosive.cartridgeMass, "kg"],
+        [10, "Factor equiv. Dinamita 60%", state.explosive.eqDin60, "frac"],
+        [11, "RWS respecto ANFO", state.explosive.rws, "frac"],
+        [12, "Ancho galería", stA.width, "m"],
+        [13, "Alto galería", stA.height, "m"],
+        [14, "Longitud barra (H)", stA.H, "m"],
+        [15, "Avance objetivo", stA.targetAdvance, "m"],
+        [16, "Eficiencia de avance", stA.efficiency / 100, "frac"],
+        [17, "Diámetro producción (d)", stA.diamProd, "mm"],
+        [18, "Diámetro tiro alivio", stA.diamRelief, "mm"],
+        [19, "Tiros de alivio", stA.nRelief, "unid"],
+        [20, "Desviación angular (alpha)", stA.alpha, "rad/m"],
+        [21, "Error de empate (beta)", stA.beta, "m"],
+        [22, "Factor de taco", stA.stemFactor, "x d"],
+        [23, "Tiros Rainura", stA.nRainura, "unid"],
+        [24, "Tiros Auxiliares / Destroza", stA.nAux, "unid"],
+        [25, "Tiros Zapateras", stA.nZap, "unid"],
+        [26, "Tiros Cajas (Contorno)", stA.nCajas, "unid"],
+        [27, "Tiros Coronas (Contorno)", stA.nCoronas, "unid"],
+        [28, "Carga lineal Contorno", stA.contourLinearKg, "kg/m"],
+        [29, "Usar Contorno Desacoplado (1=Sí,0=No)", stA.contourReduced ? 1 : 0, "bool"],
+        [30, "Distancia vibración Devine", stA.vibDist, "m"],
+        [31, "Constante sitio K_vib", stA.vibK, "-"],
+        [32, "Exponente atenuación beta_vib", stA.vibBeta, "-"],
+        [33, "Límite normativo PPV", stA.vibLimit, "mm/s"]
+      ];
+      inputsA.forEach(([r, lbl, val, u]) => {
+        setCell(wsA, `A${r}`, lbl);
+        setCell(wsA, `B${r}`, val);
+        setCell(wsA, `C${r}`, u);
+      });
+
+      const resultsA = [
+        [5, "Avance efectivo", A.avanceEfectivo, "B14*B16", "m", "0.00"],
+        [6, "Cumplimiento avance objetivo", A.cumpleAvance ? "CUMPLE" : "NO CUMPLE", 'IF(E5>=B15,"CUMPLE","NO CUMPLE")', "-", null],
+        [7, "Error perforación Holmberg (Ep)", A.Ep, "B20*B14+B21", "m", "0.000"],
+        [8, "Diámetro equivalente alivio (D_eq)", A.dEqMm, "B18*SQRT(B19)", "mm", "0.00"],
+        [9, "Burden Sección 1 Cuele (B1)", A.B1, "1.5*(E8/1000)", "m", "0.000"],
+        [10, "Largo de taco (T)", A.T, "B22*(B17/1000)", "m", "0.00"],
+        [11, "Longitud cargada (Lc)", A.Lc, "MAX(0,B14-E10)", "m", "0.00"],
+        [12, "Cartuchos por pozo producción", A.cartPerHoleProd, "INT(E11/B8)", "unid", "0"],
+        [13, "Peso explosivo/pozo producción", A.kgPerHoleProd, "E12*B9", "kg", "0.00"],
+        [14, "Peso explosivo/pozo contorno", A.kgPerHoleContorno, "IF(B29=1,ROUND(E11*B28,3),E13)", "kg", "0.00"],
+        [15, "Total pozos cargados", A.nCharged, "SUM(B23:B27)", "unid", "0"],
+        [16, "Total pozos perforados", A.nTotalHoles, "E15+B19", "unid", "0"],
+        [17, "Área sección bóveda baúl", A.area, "B12*(B13-B12/2)+0.5*PI()*(B12/2)^2", "m²", "0.00"],
+        [18, "Volumen por disparo", A.vol, "E17*E5", "m³", "0.00"],
+        [19, "Tonelaje por disparo", A.ton, "E18*B5", "t", "0.00"],
+        [20, "Metros perforados totales", A.drilledMeters, "E16*B14", "m", "0.00"],
+        [21, "Explosivo total por disparo", A.totalKg, "SUM(B23:B25)*E13+SUM(B26:B27)*E14", "kg", "0.00"],
+        [22, "Factor de carga volumétrico", A.fcVol, "IF(E18>0,E21/E18,0)", "kg/m³", "0.00"],
+        [23, "Factor de carga másico", A.fcMass, "IF(E19>0,E21/E19,0)", "kg/t", "0.000"],
+        [24, "Equivalente Dinamita 60%", A.eqDin60, "E21*B10", "kg", "0.00"],
+        [25, "Intervalo retardo Rainura", A.rainuraStep, "IF(B14>3,100,50)", "ms", "0"],
+        [26, "Paso retardo resto pozos", A.restStep, "ROUND(18*E5,0)", "ms", "0"],
+        [27, "Carga máxima por retardo (Q_máx)", A.qMaxDelay, "MAX(E13,IF(B24>=2,2*E13,B24*E13),IF(B25>=2,2*E13,B25*E13),IF(B26>=2,2*E14,B26*E14),IF(B27>=2,2*E14,B27*E14))", "kg", "0.00"],
+        [28, "Vibración estimada Devine (PPV)", A.ppv, "IF(E27>0,B31*(B30/SQRT(E27))^(-B32),0)", "mm/s", "0.00"],
+        [29, "Estado vibración PPV", A.ppv <= stA.vibLimit ? "CUMPLE" : "EXCEDE", 'IF(E28<=B33,"CUMPLE","EXCEDE")', "-", null]
+      ];
+      resultsA.forEach(([r, lbl, val, f, u, z]) => {
+        setCell(wsA, `D${r}`, lbl);
+        setCell(wsA, `E${r}`, val, { f, z, t: typeof val === "number" ? "n" : "s" });
+        setCell(wsA, `F${r}`, u);
+      });
+      wsA["!cols"] = [{ wch: 36 }, { wch: 14 }, { wch: 10 }, { wch: 36 }, { wch: 16 }, { wch: 10 }];
+      updateRange(wsA, 5, 34);
+
+      // ---------------- HOJA 3: Escenario_B_Abanico (Inputs en B5:B20, tabla pozos desde fila 24 cols B y C) ----------------
+      const wsB = {};
+      const nHoles = B.holes.length;
+      const lastHoleRow = 23 + nHoles;
+
+      setCell(wsB, "A1", "GEOBLAST SUBTERRÁNEO — ESCENARIO B: ABANICO DE PRODUCCIÓN (SUBLEVEL STOPING)");
+      setCell(wsB, "A4", "Parámetro de Entrada"); setCell(wsB, "B4", "Valor"); setCell(wsB, "C4", "Unidad");
+      setCell(wsB, "D4", "Resultado Calculado"); setCell(wsB, "E4", "Valor (Fórmula)"); setCell(wsB, "F4", "Unidad");
+
+      const inputsB = [
+        [5, "Ancho galería perforación", stB.galW, "m"],
+        [6, "Alto galería perforación", stB.galH, "m"],
+        [7, "Ancho caserón", stB.stopeW, "m"],
+        [8, "Alto caserón", stB.stopeH, "m"],
+        [9, "Largo caserón", stB.stopeL, "m"],
+        [10, "Separación entre anillos (Burden práctico)", stB.ringSpace, "m"],
+        [11, "Longitud máxima disponible perforación", stB.maxLen, "m"],
+        [12, "Diámetro perforación (d)", stB.diam, "mm"],
+        [13, "Factor K roca (Sudafricano)", stB.kSud, "g/m³"],
+        [14, "Factor de taco", stB.stemFactor, "x d"],
+        [15, "Densidad de roca", state.rock.density, "t/m³"],
+        [16, "Densidad explosivo acoplado", state.explosive.bulkDensity, "g/cm³"],
+        [17, "Distancia vibración Devine", stB.vibDist, "m"],
+        [18, "Constante sitio K_vib", stB.vibK, "-"],
+        [19, "Exponente atenuación beta_vib", stB.vibBeta, "-"],
+        [20, "Límite normativo PPV", stB.vibLimit, "mm/s"]
+      ];
+      inputsB.forEach(([r, lbl, val, u]) => {
+        setCell(wsB, `A${r}`, lbl);
+        setCell(wsB, `B${r}`, val);
+        setCell(wsB, `C${r}`, u);
+      });
+
+      const resultsB = [
+        [5, "Largo de taco (T)", B.T, "B14*(B12/1000)", "m", "0.00"],
+        [6, "Longitud promedio pozo", B.avgLen, `AVERAGE(B24:B${lastHoleRow})`, "m", "0.00"],
+        [7, "Burden teórico Sudafricano", B.bSud, "SQRT(((E6-E5)/E6)*((PI()*(B12/2000)^2*1150000)/B13)/1.3)", "m", "0.00"],
+        [8, "Espaciamiento teórico (E=1.3*B)", B.eSud, "1.3*E7", "m", "0.00"],
+        [9, "Cantidad de anillos", B.nRings, "INT(B9/B10)", "anillos", "0"],
+        [10, "Metros perforados por anillo", B.sumLen, `SUM(B24:B${lastHoleRow})`, "m", "0.00"],
+        [11, "Metros perforados total caserón", B.stopeMeters, "E10*E9", "m", "0.00"],
+        [12, "Área neta caserón", B.netArea, "B7*B8-B5*B6", "m²", "0.00"],
+        [13, "Volumen por anillo", B.ringVol, "E12*B10", "m³", "0.00"],
+        [14, "Volumen total caserón", B.stopeVol, "E13*E9", "m³", "0.00"],
+        [15, "Tonelaje por anillo", B.ringTon, "E13*B15", "t", "0.00"],
+        [16, "Tonelaje total caserón", B.stopeTon, "E14*B15", "t", "0.00"],
+        [17, "Explosivo por anillo", B.ringKg, `SUM(F24:F${lastHoleRow})`, "kg", "0.00"],
+        [18, "Explosivo total caserón", B.stopeKg, "E17*E9", "kg", "0.00"],
+        [19, "Factor de carga volumétrico", B.fcVol, "IF(E13>0,E17/E13,0)", "kg/m³", "0.00"],
+        [20, "Vibración estimada PPV", B.ppv, `IF(MAX(F24:F${lastHoleRow})>0,B18*(B17/SQRT(MAX(F24:F${lastHoleRow})))^(-B19),0)`, "mm/s", "0.00"]
+      ];
+      resultsB.forEach(([r, lbl, val, f, u, z]) => {
+        setCell(wsB, `D${r}`, lbl);
+        setCell(wsB, `E${r}`, val, { f, z });
+        setCell(wsB, `F${r}`, u);
+      });
+
+      // Tabla de pozos desde fila 23 (headers) y fila 24 (datos en B y C)
+      setCell(wsB, "A22", "TABLA DINÁMICA DE POZOS DEL ABANICO");
+      ["Pozo", "Longitud (m)", "Ángulo (°)", "Taco T (m)", "Largo Cargado Lc (m)", "Explosivo (kg)", "Retardo (ms)", "X Punta (m)", "Y Punta (m)", "Control L_máx"].forEach((h, idx) => {
+        setCell(wsB, XLSX.utils.encode_cell({ c: idx, r: 22 }), h);
+      });
+      B.holes.forEach((h, idx) => {
+        const r = 24 + idx;
+        setCell(wsB, `A${r}`, `Pozo ${h.idx}`);
+        setCell(wsB, `B${r}`, h.len);
+        setCell(wsB, `C${r}`, h.angle);
+        setCell(wsB, `D${r}`, h.T, { f: "$E$5", z: "0.00" });
+        setCell(wsB, `E${r}`, h.Lc, { f: `MAX(0,B${r}-D${r})`, z: "0.00" });
+        const fKg = stB.chargeMode === "cartridge"
+          ? `INT(E${r}/Escenario_A_Avance!$B$8)*Escenario_A_Avance!$B$9`
+          : `E${r}*PI()*($B$12/2000)^2*($B$16*1000)`;
+        setCell(wsB, `F${r}`, h.kg, { f: fKg, z: "0.00" });
+        setCell(wsB, `G${r}`, h.delayMs, { f: `25*(ROW()-23)`, z: "0" });
+        setCell(wsB, `H${r}`, h.xTip, { f: `B${r}*COS(C${r}*PI()/180)`, z: "0.00" });
+        setCell(wsB, `I${r}`, h.yTip, { f: `${stB.pivotY}+B${r}*SIN(C${r}*PI()/180)`, z: "0.00" });
+        setCell(wsB, `J${r}`, h.exceedsMaxLen ? "EXCEDE L_MAX" : "OK", { f: `IF(B${r}>$B$11,"EXCEDE L_MAX","OK")`, t: "s" });
+      });
+      wsB["!cols"] = [{ wch: 36 }, { wch: 14 }, { wch: 12 }, { wch: 34 }, { wch: 18 }, { wch: 14 }, { wch: 13 }, { wch: 12 }, { wch: 12 }, { wch: 15 }];
+      updateRange(wsB, 9, lastHoleRow + 1);
+
+      // ---------------- HOJA 4: Modulo_Polvorin (Inputs en B5:B16) ----------------
+      const wsP = {};
+      const modeCode = stP.calcMode === "historico" ? 0 : (stP.calcMode === "avance" ? 1 : 2);
+      setCell(wsP, "A1", "GEOBLAST SUBTERRÁNEO — MÓDULO DE POLVORÍN, INVENTARIO Y SNGM");
+      setCell(wsP, "A4", "Parámetro de Entrada"); setCell(wsP, "B4", "Valor"); setCell(wsP, "C4", "Unidad");
+      setCell(wsP, "D4", "Resultado Calculado"); setCell(wsP, "E4", "Valor (Fórmula)"); setCell(wsP, "F4", "Unidad");
+
+      const inputsP = [
+        [5, "Capacidad máxima autorizada polvorín", stP.maxCap, "kg"],
+        [6, "Stock mínimo emulsión", stP.minStock, "kg"],
+        [7, "Tiempo reposición (Lead Time)", stP.leadTime, "días"],
+        [8, "Periodo planificación", stP.periodDays, "días"],
+        [9, "Stock actual emulsión", stP.stockEmul, "kg"],
+        [10, "Stock actual detonadores no eléctricos", stP.stockDet, "unid"],
+        [11, "Stock actual cordón detonante", stP.stockCord, "m"],
+        [12, "Disparos proyectados", stP.blasts, "disp"],
+        [13, "Consumo histórico promedio", stP.histKg, "kg/disp"],
+        [14, "Modo cálculo (0=Hist,1=Avance,2=Abanico)", modeCode, "modo"],
+        [15, "Detonadores por disparo (histórico)", stP.histDet, "unid/disp"],
+        [16, "Cordón detonante por disparo", stP.cordPerBlast, "m/disp"]
+      ];
+      inputsP.forEach(([r, lbl, val, u]) => {
+        setCell(wsP, `A${r}`, lbl);
+        setCell(wsP, `B${r}`, val);
+        setCell(wsP, `C${r}`, u);
+      });
+
+      const resultsP = [
+        [5, "Consumo unitario emulsión activo", P.kgPerBlast, "IF(B14=0,B13,IF(B14=1,Escenario_A_Avance!E21,Escenario_B_Abanico!E17))", "kg/disp", "0.00"],
+        [6, "Consumo proyectado emulsión", P.projEmul, "B12*E5", "kg", "0.00"],
+        [7, "Balance final emulsión", P.balEmul, "B9-E6", "kg", "0.00"],
+        [8, "Estado stock emulsión", P.balEmul < 0 ? "QUIEBRE NEGATIVO" : (P.balEmul < stP.minStock ? "BAJO MINIMO" : "OK"), 'IF(E7<0,"QUIEBRE NEGATIVO",IF(E7<B6,"BAJO MINIMO","OK"))', "-", null],
+        [9, "Consumo proyectado detonadores", P.projDet, `B12*IF(B14=0,B15,IF(B14=1,Escenario_A_Avance!E15,COUNTA(Escenario_B_Abanico!B24:B${lastHoleRow})))`, "unid", "0"],
+        [10, "Balance final detonadores", P.balDet, "B10-E9", "unid", "0"],
+        [11, "Consumo proyectado cordón", P.projCord, "B12*B16", "m", "0.0"],
+        [12, "Balance final cordón", P.balCord, "B11-E11", "m", "0.0"],
+        [13, "Consumo durante reposición (LT)", P.leadTimeConsEmul, "(E6/B8)*B7", "kg", "0.00"],
+        [14, "Punto de reorden (ROP)", P.ropEmul, "B6+E13", "kg", "0.00"],
+        [15, "Compra teórica requerida", P.requiredPurchaseEmul, "MAX(0,E6+B6-B9)", "kg", "0.00"],
+        [16, "Orden de compra sugerida (topeada)", P.suggestedPurchaseEmul, "MIN(E15,MAX(0,B5-B9))", "kg", "0.00"],
+        [17, "Equiv. Dinamita 60% Stock Actual", P.wDin60Current, "B9*Escenario_A_Avance!B10", "kg", "0.00"],
+        [18, "Distancia seguridad SNGM (Stock Actual)", P.sngmDistCurrent, "10*(E17)^(1/3)", "m", "0.00"],
+        [19, "Distancia seguridad SNGM (Cap. Máx)", P.sngmDistMax, "10*(B5*Escenario_A_Avance!B10)^(1/3)", "m", "0.00"]
+      ];
+      resultsP.forEach(([r, lbl, val, f, u, z]) => {
+        setCell(wsP, `D${r}`, lbl);
+        setCell(wsP, `E${r}`, val, { f, z, t: typeof val === "number" ? "n" : "s" });
+        setCell(wsP, `F${r}`, u);
+      });
+      wsP["!cols"] = [{ wch: 38 }, { wch: 14 }, { wch: 12 }, { wch: 38 }, { wch: 18 }, { wch: 12 }];
+      updateRange(wsP, 5, 20);
+
+      // ---------------- HOJA 5: Auditoria_Errores (con fórmulas IF reales) ----------------
+      const wsAud = {};
+      setCell(wsAud, "A1", "GEOBLAST SUBTERRÁNEO — AUDITOR AUTOMÁTICO DE ERRORES TÉCNICOS");
+      setCell(wsAud, "A3", "Total Críticos:");
+      setCell(wsAud, "B3", calc.audit.errors.length, { f: 'COUNTIF(D7:D16,"ERROR CRITICO")', z: "0" });
+      setCell(wsAud, "C3", "Total Advertencias:");
+      setCell(wsAud, "D3", calc.audit.warnings.length, { f: 'COUNTIF(D7:D16,"ADVERTENCIA")', z: "0" });
+
+      ["ID", "Módulo", "Regla Evaluada", "Estado (Fórmula Excel)", "Valor Referencia"].forEach((h, i) => {
+        setCell(wsAud, XLSX.utils.encode_cell({ c: i, r: 5 }), h);
+      });
+
+      const audRows = [
+        [7, "1A", "Escenario A", "Taco Avance (15d a 40% H)", 'IF(Escenario_A_Avance!E10>0.4*Escenario_A_Avance!B14,"ERROR CRITICO",IF(Escenario_A_Avance!B22<15,"ADVERTENCIA","OK"))', "Escenario_A_Avance!E10", A.T, A.T > 0.4 * stA.H ? "ERROR CRITICO" : (stA.stemFactor < 15 ? "ADVERTENCIA" : "OK")],
+        [8, "1B", "Escenario B", "Taco Abanico (15d a 40% L_min)", `IF(Escenario_B_Abanico!E5>0.4*MIN(Escenario_B_Abanico!B24:B${lastHoleRow}),"ERROR CRITICO",IF(Escenario_B_Abanico!B14<15,"ADVERTENCIA","OK"))`, "Escenario_B_Abanico!E5", B.T, B.holes.some(h => h.stemTooBig) ? "ERROR CRITICO" : (stB.stemFactor < 15 ? "ADVERTENCIA" : "OK")],
+        [9, "2", "Escenario B", "Longitud perforación <= L_max", `IF(MAX(Escenario_B_Abanico!B24:B${lastHoleRow})>Escenario_B_Abanico!B11,"ERROR CRITICO","OK")`, `MAX(Escenario_B_Abanico!B24:B${lastHoleRow})`, Math.max(...B.holes.map(h => h.len)), B.holes.some(h => h.exceedsMaxLen) ? "ERROR CRITICO" : "OK"],
+        [10, "3", "Escenario A", "Avance efectivo >= Avance objetivo", 'IF(Escenario_A_Avance!E5<Escenario_A_Avance!B15,"ERROR CRITICO","OK")', "Escenario_A_Avance!E5", A.avanceEfectivo, !A.cumpleAvance ? "ERROR CRITICO" : "OK"],
+        [11, "4", "Escenario B", "Burden práctico <= Burden teórico", 'IF(Escenario_B_Abanico!B10>Escenario_B_Abanico!E7,"ERROR CRITICO","OK")', "Escenario_B_Abanico!B10", stB.ringSpace, stB.ringSpace > B.bSud ? "ERROR CRITICO" : "OK"],
+        [12, "5A", "Escenario A", "Factor de carga en rango [0.20 - 4.50]", 'IF(OR(Escenario_A_Avance!E22<0.2,Escenario_A_Avance!E22>4.5),"ERROR CRITICO","OK")', "Escenario_A_Avance!E22", A.fcVol, (A.fcVol < 0.2 || A.fcVol > 4.5) ? "ERROR CRITICO" : "OK"],
+        [13, "5B", "Escenario B", "Factor de carga en rango [0.20 - 4.50]", 'IF(OR(Escenario_B_Abanico!E19<0.2,Escenario_B_Abanico!E19>4.5),"ERROR CRITICO","OK")', "Escenario_B_Abanico!E19", B.fcVol, (B.fcVol < 0.2 || B.fcVol > 4.5) ? "ERROR CRITICO" : "OK"],
+        [14, "6", "Polvorín", "Stock mínimo / Quiebre / Capacidad", 'IF(OR(Modulo_Polvorin!E7<0,Modulo_Polvorin!E10<0,Modulo_Polvorin!E15>MAX(0,Modulo_Polvorin!B5-Modulo_Polvorin!B9)),"ERROR CRITICO",IF(Modulo_Polvorin!E7<Modulo_Polvorin!B6,"ADVERTENCIA","OK"))', "Modulo_Polvorin!E7", P.balEmul, (P.balEmul < 0 || P.balDet < 0 || P.purchaseExceedsCap) ? "ERROR CRITICO" : (P.balEmul < stP.minStock ? "ADVERTENCIA" : "OK")],
+        [15, "7A", "Escenario A", "Vibración PPV <= Límite normativo", 'IF(Escenario_A_Avance!E28>Escenario_A_Avance!B33,"ERROR CRITICO","OK")', "Escenario_A_Avance!E28", A.ppv, A.ppv > stA.vibLimit ? "ERROR CRITICO" : "OK"],
+        [16, "7B", "Escenario B", "Vibración PPV <= Límite normativo", 'IF(Escenario_B_Abanico!E20>Escenario_B_Abanico!B20,"ERROR CRITICO","OK")', "Escenario_B_Abanico!E20", B.ppv, B.ppv > stB.vibLimit ? "ERROR CRITICO" : "OK"]
+      ];
+      audRows.forEach(([r, id, mod, desc, fStat, fVal, numVal, cachedStat]) => {
+        setCell(wsAud, `A${r}`, id);
+        setCell(wsAud, `B${r}`, mod);
+        setCell(wsAud, `C${r}`, desc);
+        setCell(wsAud, `D${r}`, cachedStat, { f: fStat, t: "s" });
+        setCell(wsAud, `E${r}`, numVal, { f: fVal, z: "0.00" });
+      });
+      wsAud["!cols"] = [{ wch: 8 }, { wch: 16 }, { wch: 38 }, { wch: 22 }, { wch: 16 }];
+      updateRange(wsAud, 4, 17);
+
+      // ---------------- HOJA 1: Resumen_Ejecutivo (referenciando dinámicamente todas las hojas) ----------------
+      const wsRes = {};
+      setCell(wsRes, "A1", "GEOBLAST SUBTERRÁNEO — RESUMEN EJECUTIVO DE DISEÑO Y GESTIÓN");
+      setCell(wsRes, "A2", `Generado: ${new Date().toLocaleString("es-CL")} | Roca: ${state.rock.name} | Explosivo: ${state.explosive.name}`);
+      setCell(wsRes, "A4", "Indicador Clave"); setCell(wsRes, "B4", "Escenario A (Avance)"); setCell(wsRes, "C4", "Escenario B (Anillo)"); setCell(wsRes, "D4", "Escenario B (Caserón)"); setCell(wsRes, "E4", "Unidad");
+
+      const sumRows = [
+        [5, "Volumen de roca", A.vol, "Escenario_A_Avance!E18", B.ringVol, "Escenario_B_Abanico!E13", B.stopeVol, "Escenario_B_Abanico!E14", "m³"],
+        [6, "Tonelaje extraído", A.ton, "Escenario_A_Avance!E19", B.ringTon, "Escenario_B_Abanico!E15", B.stopeTon, "Escenario_B_Abanico!E16", "t"],
+        [7, "Metros perforados", A.drilledMeters, "Escenario_A_Avance!E20", B.sumLen, "Escenario_B_Abanico!E10", B.stopeMeters, "Escenario_B_Abanico!E11", "m"],
+        [8, "Explosivo total", A.totalKg, "Escenario_A_Avance!E21", B.ringKg, "Escenario_B_Abanico!E17", B.stopeKg, "Escenario_B_Abanico!E18", "kg"],
+        [9, "Factor de carga volumétrico", A.fcVol, "Escenario_A_Avance!E22", B.fcVol, "Escenario_B_Abanico!E19", B.fcVol, "Escenario_B_Abanico!E19", "kg/m³"],
+        [10, "Vibración estimada PPV", A.ppv, "Escenario_A_Avance!E28", B.ppv, "Escenario_B_Abanico!E20", B.ppv, "Escenario_B_Abanico!E20", "mm/s"]
+      ];
+      sumRows.forEach(([r, lbl, vA, fA, vB1, fB1, vB2, fB2, u]) => {
+        setCell(wsRes, `A${r}`, lbl);
+        setCell(wsRes, `B${r}`, vA, { f: fA, z: "0.00" });
+        setCell(wsRes, `C${r}`, vB1, { f: fB1, z: "0.00" });
+        setCell(wsRes, `D${r}`, vB2, { f: fB2, z: "0.00" });
+        setCell(wsRes, `E${r}`, u);
+      });
+
+      setCell(wsRes, "A12", "RESUMEN POLVORÍN Y AUDITORÍA");
+      setCell(wsRes, "A13", "Consumo Proyectado Emulsión"); setCell(wsRes, "B13", P.projEmul, { f: "Modulo_Polvorin!E6", z: "0.00" }); setCell(wsRes, "C13", "kg");
+      setCell(wsRes, "A14", "Balance Final Emulsión"); setCell(wsRes, "B14", P.balEmul, { f: "Modulo_Polvorin!E7", z: "0.00" }); setCell(wsRes, "C14", "kg");
+      setCell(wsRes, "A15", "Orden Compra Sugerida"); setCell(wsRes, "B15", P.suggestedPurchaseEmul, { f: "Modulo_Polvorin!E16", z: "0.00" }); setCell(wsRes, "C15", "kg");
+      setCell(wsRes, "A16", "Distancia Seguridad SNGM (Actual)"); setCell(wsRes, "B16", P.sngmDistCurrent, { f: "Modulo_Polvorin!E18", z: "0.00" }); setCell(wsRes, "C16", "m");
+      setCell(wsRes, "A17", "Alertas Críticas Auditoría"); setCell(wsRes, "B17", calc.audit.errors.length, { f: "Auditoria_Errores!B3", z: "0" }); setCell(wsRes, "C17", "errores");
+      wsRes["!cols"] = [{ wch: 34 }, { wch: 22 }, { wch: 22 }, { wch: 22 }, { wch: 12 }];
+      updateRange(wsRes, 4, 18);
+
+      // Orden solicitado de hojas
+      XLSX.utils.book_append_sheet(wb, wsRes, "Resumen_Ejecutivo");
+      XLSX.utils.book_append_sheet(wb, wsA, "Escenario_A_Avance");
+      XLSX.utils.book_append_sheet(wb, wsB, "Escenario_B_Abanico");
+      XLSX.utils.book_append_sheet(wb, wsP, "Modulo_Polvorin");
+      XLSX.utils.book_append_sheet(wb, wsAud, "Auditoria_Errores");
+
+      XLSX.writeFile(wb, "GeoBlast_Subterraneo_Reporte.xlsx");
+      showToast("Excel exportado con fórmulas dinámicas reales (5 hojas).");
+    }
+
+    function readCellVal(ws, ref) {
+      if (!ws || !ws[ref]) return null;
+      const v = ws[ref].v;
+      return (v === undefined || v === null || v === "") ? null : v;
+    }
+
+    function readNum(ws, ref) {
+      const v = readCellVal(ws, ref);
+      if (v === null) return null;
+      const n = Number(v);
+      return Number.isFinite(n) ? n : null;
+    }
+
+    function importFromExcel(file) {
+      if (typeof XLSX === "undefined") {
+        showToast("Error: SheetJS no disponible.");
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const data = new Uint8Array(e.target.result);
+          const wb = XLSX.read(data, { type: "array" });
+          let importedCount = 0;
+
+          // Helper: match sheet name case-insensitively
+          const getSheet = (target) => {
+            const found = wb.SheetNames.find(n => n.toLowerCase().replace(/\s+/g, "_") === target.toLowerCase());
+            return found ? wb.Sheets[found] : null;
+          };
+
+          // 1. Escenario_A_Avance (B5:B25 + B26:B33) con mapeo inteligente por etiqueta + fallback posicional
+          const wsA = getSheet("Escenario_A_Avance");
+          if (wsA) {
+            const matchedByLabel = new Set();
+            const labelMapA = [
+              [/densidad/, (v) => state.rock.density = v],
+              [/ucs|compresi/, (v) => state.rock.ucs = v],
+              [/tracci/, (v) => state.rock.tensile = v],
+              [/largo.*cartucho/, (v) => state.explosive.cartridgeLen = v > 10 ? v / 1000 : v],
+              [/masa.*cartucho|peso.*cartucho/, (v) => state.explosive.cartridgeMass = v],
+              [/dinamita|din\s*60/, (v) => state.explosive.eqDin60 = v],
+              [/rws/, (v) => state.explosive.rws = v],
+              [/ancho.*galer|^ancho/, (v) => state.avance.width = v],
+              [/alto.*galer|^alto/, (v) => state.avance.height = v],
+              [/longitud.*barra|largo.*barra|\(h\)/, (v) => state.avance.H = v],
+              [/avance.*objetivo/, (v) => state.avance.targetAdvance = v],
+              [/eficiencia/, (v) => state.avance.efficiency = v <= 1 ? v * 100 : v],
+              [/di[aá]metro.*prod/, (v) => state.avance.diamProd = v],
+              [/di[aá]metro.*alivio/, (v) => state.avance.diamRelief = v],
+              [/tiros.*alivio|alivio.*vac/, (v) => state.avance.nRelief = Math.round(v)],
+              [/alpha|desviaci/, (v) => state.avance.alpha = v],
+              [/beta.*empate|error.*empate/, (v) => state.avance.beta = v],
+              [/factor.*taco/, (v) => state.avance.stemFactor = v],
+              [/rainura/, (v) => state.avance.nRainura = Math.round(v)],
+              [/auxiliar|destroza/, (v) => state.avance.nAux = Math.round(v)],
+              [/zapatera/, (v) => state.avance.nZap = Math.round(v)],
+              [/caja/, (v) => state.avance.nCajas = Math.round(v)],
+              [/corona/, (v) => state.avance.nCoronas = Math.round(v)],
+              [/carga.*lineal.*contorno/, (v) => state.avance.contourLinearKg = v],
+              [/contorno.*desacoplado/, (v) => state.avance.contourReduced = Boolean(v)],
+              [/distancia.*vibr|devine/, (v) => state.avance.vibDist = v],
+              [/k_vib|constante.*sitio/, (v) => state.avance.vibK = v],
+              [/beta_vib|atenuaci/, (v) => state.avance.vibBeta = v],
+              [/l[ií]mite.*ppv/, (v) => state.avance.vibLimit = v]
+            ];
+
+            for (let r = 5; r <= 33; r++) {
+              const lbl = String(readCellVal(wsA, `A${r}`) || "").toLowerCase();
+              const val = readNum(wsA, `B${r}`);
+              if (val === null) continue;
+              let hit = false;
+              for (const [rx, fn] of labelMapA) {
+                if (rx.test(lbl)) {
+                  fn(val);
+                  matchedByLabel.add(r);
+                  hit = true;
+                  importedCount++;
+                  break;
+                }
+              }
+              if (!hit && r <= 25) {
+                // Positional fallback for standard template B5:B25
+                const posMap = {
+                  5: v => state.rock.density = v,
+                  6: v => state.rock.ucs = v,
+                  7: v => state.rock.tensile = v,
+                  8: v => state.explosive.cartridgeLen = v > 10 ? v / 1000 : v,
+                  9: v => state.explosive.cartridgeMass = v,
+                  10: v => state.explosive.eqDin60 = v,
+                  11: v => state.explosive.rws = v,
+                  12: v => state.avance.width = v,
+                  13: v => state.avance.height = v,
+                  14: v => state.avance.H = v,
+                  15: v => state.avance.targetAdvance = v,
+                  16: v => state.avance.efficiency = v <= 1 ? v * 100 : v,
+                  17: v => state.avance.diamProd = v,
+                  18: v => state.avance.diamRelief = v,
+                  19: v => state.avance.nRelief = Math.round(v),
+                  20: v => state.avance.alpha = v,
+                  21: v => state.avance.beta = v,
+                  22: v => state.avance.stemFactor = v,
+                  23: v => state.avance.nRainura = Math.round(v),
+                  24: v => state.avance.nAux = Math.round(v),
+                  25: v => state.avance.nZap = Math.round(v)
+                };
+                if (posMap[r]) { posMap[r](val); importedCount++; }
+              }
+            }
+          }
+
+          // 2. Escenario_B_Abanico (B5:B20 + tabla pozos desde fila 24 cols B y C)
+          const wsB = getSheet("Escenario_B_Abanico");
+          if (wsB) {
+            const labelMapB = [
+              [/ancho.*galer/, v => state.abanico.galW = v],
+              [/alto.*galer/, v => state.abanico.galH = v],
+              [/ancho.*caser/, v => state.abanico.stopeW = v],
+              [/alto.*caser/, v => state.abanico.stopeH = v],
+              [/largo.*caser/, v => state.abanico.stopeL = v],
+              [/separaci|burden.*pr/, v => state.abanico.ringSpace = v],
+              [/long.*m[aá]x/, v => state.abanico.maxLen = v],
+              [/di[aá]metro/, v => state.abanico.diam = v],
+              [/factor.*k|sudafricano/, v => state.abanico.kSud = v],
+              [/factor.*taco/, v => state.abanico.stemFactor = v],
+              [/densidad.*roca/, v => state.rock.density = v],
+              [/densidad.*explosivo/, v => state.explosive.bulkDensity = v],
+              [/distancia.*vibr/, v => state.abanico.vibDist = v],
+              [/k_vib|constante/, v => state.abanico.vibK = v],
+              [/beta_vib|atenuaci/, v => state.abanico.vibBeta = v],
+              [/l[ií]mite.*ppv/, v => state.abanico.vibLimit = v]
+            ];
+            for (let r = 5; r <= 20; r++) {
+              const lbl = String(readCellVal(wsB, `A${r}`) || "").toLowerCase();
+              const val = readNum(wsB, `B${r}`);
+              if (val === null) continue;
+              let hit = false;
+              for (const [rx, fn] of labelMapB) {
+                if (rx.test(lbl)) { fn(val); hit = true; importedCount++; break; }
+              }
+              if (!hit) {
+                const posB = {
+                  5: v => state.abanico.galW = v,
+                  6: v => state.abanico.galH = v,
+                  7: v => state.abanico.stopeW = v,
+                  8: v => state.abanico.stopeH = v,
+                  9: v => state.abanico.stopeL = v,
+                  10: v => state.abanico.ringSpace = v,
+                  11: v => state.abanico.maxLen = v,
+                  12: v => state.abanico.diam = v,
+                  13: v => state.abanico.kSud = v,
+                  14: v => state.abanico.stemFactor = v
+                };
+                if (posB[r]) { posB[r](val); importedCount++; }
+              }
+            }
+            // Leer tabla pozos desde fila 24 cols B (longitud) y C (ángulo)
+            const importedHoles = [];
+            for (let r = 24; r <= 60; r++) {
+              const len = readNum(wsB, `B${r}`);
+              const ang = readNum(wsB, `C${r}`);
+              if (len === null || ang === null) break;
+              importedHoles.push({ len, angle: ang });
+            }
+            if (importedHoles.length >= 2) {
+              state.abanico.holes = importedHoles;
+              importedCount += importedHoles.length;
+            }
+          }
+
+          // 3. Modulo_Polvorin (B5:B16)
+          const wsP = getSheet("Modulo_Polvorin");
+          if (wsP) {
+            const labelMapP = [
+              [/capacidad.*m[aá]x/, v => state.polvorin.maxCap = v],
+              [/stock.*m[ií]n/, v => state.polvorin.minStock = v],
+              [/reposici|lead/, v => state.polvorin.leadTime = v],
+              [/periodo/, v => state.polvorin.periodDays = v],
+              [/stock.*emulsi/, v => state.polvorin.stockEmul = v],
+              [/stock.*deton/, v => state.polvorin.stockDet = v],
+              [/stock.*cord/, v => state.polvorin.stockCord = v],
+              [/disparos/, v => state.polvorin.blasts = Math.round(v)],
+              [/hist[oó]rico.*prom|consumo.*hist/, v => state.polvorin.histKg = v],
+              [/modo.*c[aá]lculo/, v => state.polvorin.calcMode = v === 1 ? "avance" : (v === 2 ? "abanico" : "historico")],
+              [/detonadores.*disp/, v => state.polvorin.histDet = Math.round(v)],
+              [/cord[oó]n.*disp/, v => state.polvorin.cordPerBlast = v]
+            ];
+            for (let r = 5; r <= 16; r++) {
+              const lbl = String(readCellVal(wsP, `A${r}`) || "").toLowerCase();
+              const val = readNum(wsP, `B${r}`);
+              if (val === null) continue;
+              let hit = false;
+              for (const [rx, fn] of labelMapP) {
+                if (rx.test(lbl)) { fn(val); hit = true; importedCount++; break; }
+              }
+              if (!hit) {
+                const posP = {
+                  5: v => state.polvorin.maxCap = v,
+                  6: v => state.polvorin.minStock = v,
+                  7: v => state.polvorin.leadTime = v,
+                  8: v => state.polvorin.periodDays = v,
+                  9: v => state.polvorin.stockEmul = v,
+                  10: v => state.polvorin.stockDet = v,
+                  11: v => state.polvorin.stockCord = v,
+                  12: v => state.polvorin.blasts = Math.round(v),
+                  13: v => state.polvorin.histKg = v
+                };
+                if (posP[r]) { posP[r](val); importedCount++; }
+              }
+            }
+          }
+
+          if (importedCount > 0) {
+            renderAll();
+            showToast(`Excel importado correctamente (${importedCount} parámetros actualizados).`);
+          } else {
+            showToast("No se encontraron hojas compatibles (Escenario_A_Avance, Escenario_B_Abanico, Modulo_Polvorin).");
+          }
+        } catch (err) {
+          console.error(err);
+          showToast("Error al leer el archivo Excel: " + err.message);
+        }
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    /* ============================================================================
+       6. EVENTOS DE INTERFAZ Y REACTIVIDAD
+    ============================================================================ */
+    function initBindings() {
+      // Navegación pestañas
+      document.querySelectorAll(".tab-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+          document.querySelectorAll(".tab-panel").forEach(p => p.classList.remove("active"));
+          btn.classList.add("active");
+          document.getElementById(btn.dataset.tab).classList.add("active");
+        });
+      });
+
+      // Toggle panel auditoría
+      document.getElementById("auditToggle").addEventListener("click", () => {
+        document.getElementById("auditAlertsList").classList.toggle("collapsed");
+      });
+
+      // Reactividad en todos los inputs [data-bind]
+      document.querySelectorAll("[data-bind]").forEach(el => {
+        const evt = (el.tagName === "SELECT" || el.type === "checkbox") ? "change" : "input";
+        el.addEventListener(evt, () => {
+          const path = el.dataset.bind.split(".");
+          let obj = state;
+          for (let i = 0; i < path.length - 1; i++) obj = obj[path[i]];
+          const key = path[path.length - 1];
+          if (el.type === "checkbox") {
+            obj[key] = el.checked;
+          } else if (el.type === "number") {
+            const v = parseFloat(el.value);
+            if (!Number.isNaN(v)) obj[key] = v;
+          } else {
+            obj[key] = el.value;
+          }
+          renderAll();
+        });
+      });
+
+      // Cambio dinámico de cantidad N de pozos en Abanico (interpolando ángulos 15° a 75° y longitudes)
+      document.getElementById("b_numHoles").addEventListener("input", (e) => {
+        let n = parseInt(e.target.value, 10);
+        if (Number.isNaN(n)) return;
+        n = Math.max(2, Math.min(20, n));
+        const newHoles = [];
+        for (let i = 0; i < n; i++) {
+          const frac = n > 1 ? i / (n - 1) : 0.5;
+          const angle = +(15 + frac * (75 - 15)).toFixed(1);
+          const len = +(8.0 + frac * (14.0 - 8.0)).toFixed(2);
+          newHoles.push({ len, angle });
+        }
+        state.abanico.holes = newHoles;
+        renderAll();
+      });
+
+      // Botón Auto-ajustar longitudes del abanico al contorno del caserón
+      document.getElementById("btnFitStope").addEventListener("click", () => {
+        const B = state.abanico;
+        const halfW = B.stopeW / 2;
+        state.abanico.holes = B.holes.map(h => {
+          const rad = h.angle * Math.PI / 180;
+          const dx = Math.cos(rad), dy = Math.sin(rad);
+          let tMax = B.maxLen;
+          if (dx > 1e-6) tMax = Math.min(tMax, (halfW - 0.05) / dx);
+          if (dx < -1e-6) tMax = Math.min(tMax, -(halfW - 0.05) / dx);
+          if (dy > 1e-6) tMax = Math.min(tMax, (B.stopeH - B.pivotY - 0.05) / dy);
+          return { ...h, len: +Math.max(2.0, tMax).toFixed(2) };
+        });
+        renderAll();
+        showToast("Longitudes de pozos ajustadas al contorno exacto del caserón.");
+      });
+
+      // Toggles de vista SVG
+      document.getElementById("chkShowDelaysA").addEventListener("change", renderAll);
+      document.getElementById("chkMirrorFan").addEventListener("change", renderAll);
+
+      // Botones superiores
+      document.getElementById("btnLoadOfficial").addEventListener("click", () => {
+        state = deepClone(OFFICIAL_STATE);
+        renderAll();
+        showToast("Caso de Prueba Oficial cargado correctamente.");
+      });
+
+      document.getElementById("btnLoadErrors").addEventListener("click", () => {
+        state = deepClone(ERROR_TEST_STATE);
+        renderAll();
+        document.getElementById("auditAlertsList").classList.remove("collapsed");
+        showToast("Caso con Errores (Test Profesor) activado — revise el Auditor.");
+      });
+
+      document.getElementById("btnImportExcel").addEventListener("click", () => {
+        const inp = document.getElementById("excelFileInput");
+        inp.value = "";
+        inp.click();
+      });
+
+      document.getElementById("excelFileInput").addEventListener("change", (e) => {
+        if (e.target.files && e.target.files[0]) {
+          importFromExcel(e.target.files[0]);
+        }
+      });
+
+      document.getElementById("btnExportExcel").addEventListener("click", exportToExcel);
+
+      document.getElementById("btnPrintPdf").addEventListener("click", () => {
+        // Activar temporalmente pestaña reporte para vista previa y abrir diálogo de impresión
+        document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+        document.querySelectorAll(".tab-panel").forEach(p => p.classList.remove("active"));
+        document.querySelector('[data-tab="tab-reporte"]').classList.add("active");
+        document.getElementById("tab-reporte").classList.add("active");
+        setTimeout(() => window.print(), 120);
+      });
+    }
+
+    // Arranque inicial
+    window.addEventListener("DOMContentLoaded", () => {
+      initBindings();
+      renderAll();
+    });
+  </script>
+</body>
+</html>
